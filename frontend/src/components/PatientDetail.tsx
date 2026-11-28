@@ -56,7 +56,7 @@ export function PatientDetail({
   // SMS Thread state
   const [messages, setMessages] = useState<ThreadMsg[]>(() => getThread(patient))
   const [draft, setDraft] = useState('')
-  const [senderMode, setSenderMode] = useState<'system' | 'patient'>('system')
+  const [senderMode, setSenderMode] = useState<'nurse' | 'patient'>('nurse')
   const smsBottomRef = useRef<HTMLDivElement>(null)
 
   // Permanent Call Panel state
@@ -169,7 +169,7 @@ export function PatientDetail({
       {
         from: senderMode,
         text,
-        time: `Today ${now}${senderMode === 'system' ? ' • Sent' : ' • Incoming'}`,
+        time: `Today ${now}${senderMode === 'nurse' ? ' • You (Nurse)' : ' • Incoming'}`,
       },
     ])
     setDraft('')
@@ -186,6 +186,15 @@ export function PatientDetail({
     ])
     setQaDraft('')
   }
+
+  const patientBubbleClass =
+    patient.status === 'RED'
+      ? 'bg-red-600 text-white'
+      : patient.status === 'YELLOW'
+        ? 'bg-amber-400 text-slate-950'
+        : patient.status === 'AMBER'
+          ? 'bg-orange-500 text-white'
+          : 'bg-emerald-600 text-white'
 
   return (
     <div className="space-y-3">
@@ -414,9 +423,9 @@ export function PatientDetail({
               <div className="flex rounded-sm border border-slate-300 bg-slate-50 p-0.5 text-[10px]">
                 <button
                   type="button"
-                  onClick={() => setSenderMode('system')}
+                  onClick={() => setSenderMode('nurse')}
                   className={`rounded-sm px-2 py-0.5 font-semibold ${
-                    senderMode === 'system'
+                    senderMode === 'nurse'
                       ? 'bg-blue-700 text-white'
                       : 'text-slate-600'
                   }`}
@@ -447,32 +456,38 @@ export function PatientDetail({
               </div>
 
               <div className="flex-1 space-y-2 overflow-y-auto bg-white px-3 py-3">
-                {messages.map((m, i) => (
-                  <div
-                    key={i}
-                    className={`flex flex-col ${
-                      m.from === 'patient' ? 'items-end' : 'items-start'
-                    }`}
-                  >
+                {messages.map((m, i) => {
+                  const isPatient = m.from === 'patient'
+                  const isNurse = m.from === 'nurse'
+                  return (
                     <div
-                      className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-[12px] leading-snug ${
-                        m.from === 'patient'
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-200 text-slate-900'
+                      key={i}
+                      className={`flex flex-col ${
+                        isPatient ? 'items-end' : 'items-start'
                       }`}
                     >
-                      {m.native && (
-                        <div className="mb-1 border-b border-white/30 pb-1 font-medium">
-                          {m.native}
-                        </div>
-                      )}
-                      {m.text}
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-[12px] leading-snug ${
+                          isPatient
+                            ? patientBubbleClass
+                            : isNurse
+                              ? 'bg-blue-700 text-white'
+                              : 'border border-indigo-300 bg-indigo-50 text-indigo-950'
+                        }`}
+                      >
+                        {m.native && (
+                          <div className="mb-1 border-b border-current/25 pb-1 font-medium">
+                            {m.native}
+                          </div>
+                        )}
+                        {m.text}
+                      </div>
+                      <span className="mt-0.5 px-1 text-[9px] text-slate-400">
+                        {m.time}
+                      </span>
                     </div>
-                    <span className="mt-0.5 px-1 text-[9px] text-slate-400">
-                      {m.time}
-                    </span>
-                  </div>
-                ))}
+                  )
+                })}
                 <div ref={smsBottomRef} />
               </div>
 
@@ -485,7 +500,7 @@ export function PatientDetail({
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
-                    senderMode === 'system'
+                    senderMode === 'nurse'
                       ? `Type SMS to ${patient.name}...`
                       : `Reply as ${patient.name}...`
                   }
@@ -651,7 +666,7 @@ export function PatientDetail({
                 ))}
               </div>
 
-              <div className="flex-1 space-y-2 overflow-y-auto border border-slate-200 bg-slate-50 p-3">
+              <div className="flex-1 space-y-2 overflow-y-auto border border-slate-200 bg-white p-3">
                 {qaMessages.map((m, i) => (
                   <div
                     key={i}
@@ -660,12 +675,17 @@ export function PatientDetail({
                     }`}
                   >
                     <div
-                      className={`max-w-[90%] rounded-sm px-3 py-1.5 ${
+                      className={`max-w-[90%] rounded-sm px-3 py-2 ${
                         m.from === 'nurse'
                           ? 'bg-blue-700 font-medium text-white'
-                          : 'border border-slate-200 bg-white text-slate-800'
+                          : 'border border-indigo-300 bg-indigo-50 text-indigo-950'
                       }`}
                     >
+                      {m.from === 'bot' && (
+                        <div className="mb-0.5 text-[9px] font-bold tracking-wider text-indigo-700 uppercase">
+                          Record Assistant
+                        </div>
+                      )}
                       {m.text}
                     </div>
                   </div>

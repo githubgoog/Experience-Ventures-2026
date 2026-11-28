@@ -1,7 +1,7 @@
 import type { Patient } from '../types'
 
 export interface ThreadMsg {
-  from: 'system' | 'patient'
+  from: 'system' | 'nurse' | 'patient'
   text: string
   native?: string
   time: string

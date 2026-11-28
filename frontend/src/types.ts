@@ -26,6 +26,8 @@ export interface Alert {
   patientId: string
   status: Exclude<Status, 'GREEN'>
   raisedAt: number
+  sla?: string
+  tempTrend?: string
   badges: string[]
   telemetry: string[]
   sbar?: Sbar
@@ -33,6 +35,7 @@ export interface Alert {
   interpreterLanguage?: string
   primaryAction: { kind: PrimaryActionKind; label: string }
   acknowledged: boolean
+  assignedTo?: string
   secondaryActions?: string[]
 }
 

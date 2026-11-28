@@ -14,6 +14,7 @@ import { MetricsStrip } from './components/MetricsStrip'
 import { TriageCard } from './components/TriageCard'
 import { PatientDetail } from './components/PatientDetail'
 import { CensusTable } from './components/CensusTable'
+import { EnrollModal } from './components/EnrollModal'
 
 function chime() {
   try {
@@ -47,6 +48,7 @@ export default function App() {
   const [toast, setToast] = useState<{ msg: string; tone?: 'dark' | 'green' } | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [enrollOpen, setEnrollOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('all')
   const [profile, setProfile] = useState<ClinicianProfile | null>(() => {
     try {
@@ -115,8 +117,16 @@ export default function App() {
   }, [applyUpdate])
 
   const acknowledge = (id: string) => {
-    setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, acknowledged: true } : a)))
+    const who = profile ? `${profile.name}, ${profile.credentials}` : 'Self'
+    setAlerts((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, acknowledged: true, assignedTo: who } : a)),
+    )
     api.acknowledge(id).catch(() => showToast('Acknowledge failed to sync'))
+  }
+
+  const resolveAlert = (id: string) => {
+    setAlerts((prev) => prev.filter((a) => a.id !== id))
+    showToast('Triage case resolved and cleared from active queue')
   }
 
   const reclassifyPatient = (patientId: string, nextStatus: Status) => {
@@ -252,6 +262,7 @@ export default function App() {
                 patient={p}
                 isNew={newAlertIds.has(a.id)}
                 onAcknowledge={acknowledge}
+                onResolve={resolveAlert}
                 onOpenChart={setSelectedId}
                 onAction={showToast}
               />
@@ -273,6 +284,7 @@ export default function App() {
           onTab={setTab}
           flashIds={flashIds}
           onSelect={setSelectedId}
+          onOpenEnroll={() => setEnrollOpen(true)}
         />
           </>
         )}
@@ -308,6 +320,17 @@ export default function App() {
             Reset
           </button>
         </div>
+      )}
+      {enrollOpen && (
+        <EnrollModal
+          nextMrnNumber={1041 + census.length}
+          onEnroll={(newPatient) => {
+            setCensus((prev) => [...prev, newPatient])
+            setEnrollOpen(false)
+            showToast(`Enrolled ${newPatient.name} (${newPatient.id}) in ${newPatient.language}`)
+          }}
+          onClose={() => setEnrollOpen(false)}
+        />
       )}
       {toast && (
         <div

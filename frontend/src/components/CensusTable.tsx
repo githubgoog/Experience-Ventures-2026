@@ -16,6 +16,7 @@ export function CensusTable({
   onTab,
   flashIds,
   onSelect,
+  onOpenEnroll,
 }: {
   census: Patient[]
   allCensus: Patient[]
@@ -23,6 +24,7 @@ export function CensusTable({
   onTab: (t: Tab) => void
   flashIds: Set<string>
   onSelect: (id: string) => void
+  onOpenEnroll: () => void
 }) {
   const [q, setQ] = useState('')
   const rows = useMemo(() => {
@@ -38,11 +40,19 @@ export function CensusTable({
         <h2 className="text-xs font-bold tracking-wider text-slate-600 uppercase">
           Patient List — Ward Census ({rows.length} of {allCensus.length})
         </h2>
-        <select
-          value={tab}
-          onChange={(e) => onTab(e.target.value as Tab)}
-          className="rounded-sm border border-blue-700 bg-blue-700 px-3 py-1 text-xs font-semibold text-white focus:outline-none"
-        >
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenEnroll}
+            className="rounded-sm bg-blue-700 px-3 py-1 text-xs font-bold text-white hover:bg-blue-800"
+          >
+            + Enroll Patient
+          </button>
+          <select
+            value={tab}
+            onChange={(e) => onTab(e.target.value as Tab)}
+            className="rounded-sm border border-blue-700 bg-blue-700 px-3 py-1 text-xs font-semibold text-white focus:outline-none"
+          >
           <option value="all">All Discharged ({allCensus.length})</option>
           <option value="active">Active Triage ({allCensus.filter((p) => p.status !== 'GREEN').length})</option>
           <option value="normal">Normal Baseline ({allCensus.filter((p) => p.status === 'GREEN').length})</option>
@@ -53,6 +63,7 @@ export function CensusTable({
             <option value="RED">Critical 911 Flag</option>
           </optgroup>
         </select>
+        </div>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}

@@ -55,6 +55,8 @@ export const SEED_ALERTS: Alert[] = [
     patientId: 'PT-1052',
     status: 'RED',
     raisedAt: 3,
+    sla: 'SLA: Immediate',
+    tempTrend: 'Day 2: 36.7°C → Day 7: 39.2°C (+2.5°C)',
     badges: ['POD: Day 7 (OASIS 3rd)', 'Language: Arabic'],
     telemetry: ['Recorded Temp: 39.2°C', 'Threshold: >= 39.0°C (auto-escalation)', 'Reported: Chills'],
     sbar: {
@@ -72,6 +74,7 @@ export const SEED_ALERTS: Alert[] = [
     patientId: 'PT-1042',
     status: 'YELLOW',
     raisedAt: 1,
+    sla: 'SLA: Within 2h',
     badges: ['POD: Day 2 (SVD)', 'Language: Spanish'],
     telemetry: ['BP: 142/92 reported'],
     summary: 'Reported BP 142/92 on home cuff.',
@@ -84,6 +87,7 @@ export const SEED_ALERTS: Alert[] = [
     patientId: 'PT-1043',
     status: 'AMBER',
     raisedAt: 0,
+    sla: 'SLA: Hour 8 Outreach',
     badges: ['POD: Day 3 (SVD)', 'Language: Somali'],
     telemetry: ['Hour 8 no-response flag'],
     summary: 'Check-in sent 08:00; nudge sent 12:00. No patient response after 8 hours.',
@@ -132,6 +136,8 @@ export const SELAM_ESCALATION_ALERT: Alert = {
   patientId: 'PT-1041',
   status: 'YELLOW',
   raisedAt: 2,
+  sla: 'SLA: Within 2h',
+  tempTrend: 'Day 2: 36.6°C → Day 4: 37.6°C (+1.0°C on Acetaminophen)',
   badges: ['POD: Day 4 (C-Section)', 'Language: Tigrinya'],
   telemetry: [
     'Temp: 37.6°C',

@@ -45,10 +45,16 @@ export function PatientDetail({
   const [senderMode, setSenderMode] = useState<'nurse' | 'patient'>('nurse')
   const smsBottomRef = useRef<HTMLDivElement>(null)
 
+  // RN Outreach & Handoff Notes state
+  const [notes, setNotes] = useState<{ author: string; time: string; text: string }[]>([])
+  const [noteDraft, setNoteDraft] = useState('')
+
   // Reset per-patient state when switching patients or when a live simulation escalates status
   useEffect(() => {
     setMessages(getThread(patient))
     setDraft('')
+    setNotes([])
+    setNoteDraft('')
   }, [patient.id, patient.temp])
 
   useEffect(() => {
@@ -358,6 +364,82 @@ export function PatientDetail({
                 3. Communication &amp; Equity Plan
               </h3>
               <p className="text-slate-800">{doc.communicationPlan}</p>
+            </div>
+
+            <div>
+              <h3 className="mb-1.5 border-b border-slate-200 pb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
+                4. Postpartum Checkpoints
+              </h3>
+              <div className="grid grid-cols-2 gap-2 font-mono text-[11px] sm:grid-cols-4">
+                <div className="border border-slate-200 p-2">
+                  <div className="text-slate-500">INCISION / PERINEUM</div>
+                  <div className="font-bold text-slate-900">
+                    {patient.id === 'PT-1041' && patient.status !== 'GREEN'
+                      ? 'Worsening pain'
+                      : patient.delivery === 'OASIS 3rd'
+                        ? '3rd-degree repair'
+                        : 'Intact / no drainage'}
+                  </div>
+                </div>
+                <div className="border border-slate-200 p-2">
+                  <div className="text-slate-500">LOCHIA / BLEEDING</div>
+                  <div className="font-bold text-slate-900">Normal rubra/serosa</div>
+                </div>
+                <div className="border border-slate-200 p-2">
+                  <div className="text-slate-500">ANALGESIC WINDOW</div>
+                  <div className="font-bold text-slate-900">{doc.vitals.antipyretic}</div>
+                </div>
+                <div className="border border-slate-200 p-2">
+                  <div className="text-slate-500">HOME BP</div>
+                  <div className="font-bold text-slate-900">
+                    {patient.id === 'PT-1042' ? '142/92 (Elevated)' : 'Within baseline'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="mb-1.5 border-b border-slate-200 pb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
+                5. RN Outreach &amp; Handoff Notes
+              </h3>
+              {notes.length > 0 && (
+                <div className="mb-2 space-y-1.5">
+                  {notes.map((n, idx) => (
+                    <div key={idx} className="border border-slate-200 bg-slate-50 p-2 text-[11px]">
+                      <div className="font-semibold text-slate-700">
+                        {n.author} • <span className="font-mono text-slate-500">{n.time}</span>
+                      </div>
+                      <div className="mt-0.5 text-slate-900">{n.text}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const t = noteDraft.trim()
+                  if (!t) return
+                  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  setNotes((prev) => [...prev, { author: clinicianLabel, time, text: t }])
+                  setNoteDraft('')
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  placeholder="Log outreach note (e.g. Spoke with patient, advised ED)..."
+                  className="min-w-0 flex-1 rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!noteDraft.trim()}
+                  className="rounded-sm bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 disabled:bg-slate-300"
+                >
+                  Add Note
+                </button>
+              </form>
             </div>
 
             <div className="border-t border-slate-200 pt-2 text-[10px] text-slate-500">

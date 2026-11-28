@@ -14,6 +14,7 @@ interface Props {
   patient: Patient
   isNew: boolean
   onAcknowledge: (id: string) => void
+  onResolve: (id: string) => void
   onOpenChart: (patientId: string) => void
   onAction: (message: string) => void
 }
@@ -23,6 +24,7 @@ export function TriageCard({
   patient,
   isNew,
   onAcknowledge,
+  onResolve,
   onOpenChart,
   onAction,
 }: Props) {
@@ -41,7 +43,16 @@ export function TriageCard({
           <span className="font-mono">MRN: {patient.id}</span>
           {patient.dob && <span className="font-mono">DOB: {patient.dob}</span>}
           <span>{pod}</span>
-          {alert.acknowledged && <span className="rounded-sm bg-slate-700 px-1.5 text-white">Acknowledged</span>}
+          {alert.sla && (
+            <span className="rounded-sm border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-800">
+              {alert.sla}
+            </span>
+          )}
+          {alert.acknowledged && (
+            <span className="rounded-sm bg-slate-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              Assigned: {alert.assignedTo ?? 'Self'}
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-3">
           <span className="font-semibold">
@@ -59,6 +70,11 @@ export function TriageCard({
               {v}
             </span>
           ))}
+          {alert.tempTrend && (
+            <span className="font-mono font-semibold text-blue-800">
+              Trend: {alert.tempTrend}
+            </span>
+          )}
         </div>
 
         {alert.sbar ? (
@@ -85,14 +101,23 @@ export function TriageCard({
               <button key={a} type="button" onClick={() => mock(a)} className={btn}>{a}</button>
             ))}
           </div>
-          <button
-            type="button"
-            disabled={alert.acknowledged}
-            onClick={() => onAcknowledge(alert.id)}
-            className={`${btn} disabled:opacity-50`}
-          >
-            ✓ Acknowledge &amp; Assign to Self
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={alert.acknowledged}
+              onClick={() => onAcknowledge(alert.id)}
+              className={`${btn} disabled:opacity-50`}
+            >
+              ✓ Acknowledge &amp; Assign to Self
+            </button>
+            <button
+              type="button"
+              onClick={() => onResolve(alert.id)}
+              className="rounded-sm border border-emerald-600 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+            >
+              Resolve / Close
+            </button>
+          </div>
         </div>
       </div>
     </article>

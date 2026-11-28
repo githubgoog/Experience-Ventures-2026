@@ -45,11 +45,11 @@ export function PatientDetail({
   const [senderMode, setSenderMode] = useState<'nurse' | 'patient'>('nurse')
   const smsBottomRef = useRef<HTMLDivElement>(null)
 
-  // Reset per-patient state when switching to a different patient ID
+  // Reset per-patient state when switching patients or when a live simulation escalates status
   useEffect(() => {
     setMessages(getThread(patient))
     setDraft('')
-  }, [patient.id])
+  }, [patient.id, patient.temp])
 
   useEffect(() => {
     smsBottomRef.current?.scrollIntoView({ behavior: 'smooth' })

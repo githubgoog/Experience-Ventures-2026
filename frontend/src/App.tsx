@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './services/api'
 import type { Alert, LiveUpdate, Patient } from './types'
+import {
+  CLINICIAN_PROFILES,
+  DEFAULT_PREFS,
+  type ClinicianProfile,
+  type ProfilePreferences,
+} from './data/auth'
 import type { Tab } from './components/Header'
+import { LoginScreen } from './components/LoginScreen'
+import { ProfileMenu } from './components/ProfileMenu'
 import { MetricsStrip } from './components/MetricsStrip'
 import { TriageCard } from './components/TriageCard'
 import { PatientDetail } from './components/PatientDetail'
@@ -40,6 +48,18 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('all')
+  const [profile, setProfile] = useState<ClinicianProfile | null>(() => {
+    try {
+      const saved = sessionStorage.getItem('cl_profile_id')
+      return saved ? (CLINICIAN_PROFILES.find((p) => p.id === saved) ?? null) : null
+    } catch {
+      return null
+    }
+  })
+  const [lockedProfile, setLockedProfile] = useState<ClinicianProfile | null>(null)
+  const [prefs, setPrefs] = useState<ProfilePreferences>(DEFAULT_PREFS)
+  const chimeRef = useRef(prefs.chimeEnabled)
+  chimeRef.current = prefs.chimeEnabled
   const toastTimer = useRef<number | undefined>(undefined)
 
   const showToast = useCallback((msg: string) => {
@@ -61,7 +81,7 @@ export default function App() {
     )
     const alert = u.alert
     if (alert) {
-      if (alert.status !== 'AMBER') chime()
+      if (alert.status !== 'AMBER' && chimeRef.current) chime()
       setAlerts((prev) => [...prev.filter((a) => a.id !== alert.id), alert])
       setNewAlertIds((s) => new Set(s).add(alert.id))
       window.setTimeout(
@@ -92,10 +112,49 @@ export default function App() {
   )
   const byId = new Map(census.map((p) => [p.id, p]))
 
+  const handleLogin = (p: ClinicianProfile) => {
+    setProfile(p)
+    setLockedProfile(null)
+    try {
+      sessionStorage.setItem('cl_profile_id', p.id)
+    } catch {
+      /* ignore storage errors */
+    }
+  }
+
+  const handleLock = () => {
+    setLockedProfile(profile)
+    setProfile(null)
+  }
+
+  const handleLogout = () => {
+    setLockedProfile(null)
+    setProfile(null)
+    try {
+      sessionStorage.removeItem('cl_profile_id')
+    } catch {
+      /* ignore storage errors */
+    }
+  }
+
+  if (!profile) {
+    return <LoginScreen lockedProfile={lockedProfile} onLogin={handleLogin} />
+  }
+
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-900">
-      <div className="mx-auto max-w-[1600px] p-3 pb-0">
-        <MetricsStrip census={census} tab={tab} onTab={(t) => { setTab(t); setSelectedId(null) }} />
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 p-3 pb-0">
+        <div className="min-w-0 flex-1">
+          <MetricsStrip census={census} tab={tab} onTab={(t) => { setTab(t); setSelectedId(null) }} />
+        </div>
+        <ProfileMenu
+          profile={profile}
+          prefs={prefs}
+          onChangeProfile={handleLogin}
+          onChangePrefs={setPrefs}
+          onLock={handleLock}
+          onLogout={handleLogout}
+        />
       </div>
       <main className="mx-auto max-w-[1600px] space-y-3 p-3">
         {selectedId && byId.get(selectedId) ? (

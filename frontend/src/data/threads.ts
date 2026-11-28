@@ -31,7 +31,7 @@ export function getThread(p: Patient): ThreadMsg[] {
     {
       from: 'system',
       time: 'Day 2 09:00',
-      text: `Hello ${p.name.split(' ')[0]}, this is Companion Loop from the hospital. Reply 1 if you feel well, 2 if you have concerns.`,
+      text: `Hello ${p.name.split(' ')[0]}, this is MaternaTrack from the hospital. Reply 1 if you feel well, 2 if you have concerns.`,
     },
     { from: 'patient', time: 'Day 2 09:12', text: '1' },
   ]
@@ -140,7 +140,7 @@ export function getThread(p: Patient): ThreadMsg[] {
       {
         from: 'system',
         time: 'Day 3 08:00',
-        text: 'Hello Amina, this is Companion Loop. Reply 1 if you feel well, 2 if you have concerns.',
+        text: 'Hello Amina, this is MaternaTrack. Reply 1 if you feel well, 2 if you have concerns.',
       },
       {
         from: 'system',

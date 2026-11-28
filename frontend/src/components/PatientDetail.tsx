@@ -189,12 +189,12 @@ export function PatientDetail({
 
   const patientBubbleClass =
     patient.status === 'RED'
-      ? 'bg-red-600 text-white'
+      ? 'bg-slate-200 text-slate-900 border-2 border-red-600'
       : patient.status === 'YELLOW'
-        ? 'bg-amber-400 text-slate-950'
+        ? 'bg-slate-200 text-slate-900 border-2 border-amber-400'
         : patient.status === 'AMBER'
-          ? 'bg-orange-500 text-white'
-          : 'bg-emerald-600 text-white'
+          ? 'bg-slate-200 text-slate-900 border-2 border-orange-500'
+          : 'bg-slate-200 text-slate-900 border-2 border-emerald-500'
 
   return (
     <div className="space-y-3">
@@ -472,7 +472,7 @@ export function PatientDetail({
                             ? 'rounded-2xl rounded-br-sm bg-blue-700 text-white'
                             : isPatient
                               ? `rounded-2xl rounded-bl-sm ${patientBubbleClass}`
-                              : 'rounded-sm border border-indigo-300 bg-indigo-50 text-indigo-950'
+                              : 'rounded-sm border border-slate-300 bg-[#F8F6F0] text-black'
                         }`}
                       >
                         {m.native && (
@@ -665,11 +665,11 @@ export function PatientDetail({
                       className={`max-w-[90%] px-3 py-2 ${
                         m.from === 'nurse'
                           ? 'rounded-2xl rounded-br-sm bg-blue-700 font-medium text-white'
-                          : 'rounded-none border border-indigo-300 bg-indigo-50 text-indigo-950 shadow-xs'
+                          : 'rounded-none border border-slate-300 bg-[#F8F6F0] text-black shadow-xs'
                       }`}
                     >
                       {m.from === 'bot' && (
-                        <div className="mb-0.5 text-[9px] font-bold tracking-wider text-indigo-700 uppercase">
+                        <div className="mb-0.5 text-[9px] font-bold tracking-wider text-slate-600 uppercase">
                           Record Assistant
                         </div>
                       )}

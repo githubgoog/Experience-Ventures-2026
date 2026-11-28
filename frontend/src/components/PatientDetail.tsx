@@ -190,7 +190,7 @@ export function PatientDetail({
           <div className="flex h-[640px] w-full max-w-[330px] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-white shadow-md">
             <div className="border-b border-slate-200 bg-slate-100 px-4 pt-3 pb-2 text-center text-xs">
               <div className="mx-auto mb-1 h-1.5 w-16 rounded-full bg-slate-800" />
-              <div className="font-bold text-slate-900">MaternaTrack</div>
+              <div className="font-bold text-slate-900">Companion Loop</div>
               <div className="text-[10px] text-slate-500">
                 SMS • {patient.name} ({patient.language})
               </div>
@@ -270,7 +270,7 @@ export function PatientDetail({
               {doc.title}
             </div>
             <span className="font-mono text-[11px] text-slate-500">
-              MEDITECH Expanse • MRN: {patient.id} • POD {patient.postpartumDay}
+              MRN: {patient.id} • POD {patient.postpartumDay}
             </span>
           </div>
 

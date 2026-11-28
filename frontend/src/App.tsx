@@ -290,7 +290,7 @@ export default function App() {
         )}
 
         <footer className="pb-16 text-center text-xs font-semibold tracking-wide text-slate-500">
-          MaternaTrack • MEDITECH Expanse Post-Discharge Module | PHIPA-Aware | Local Data Sovereignty | Mock Demo Data Only
+          PHIPA-Aware | Local Data Sovereignty | Mock Demo Data Only
         </footer>
       </main>
 

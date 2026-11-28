@@ -22,7 +22,7 @@ export function Header({ connection, lastRefresh, autoRefresh }: Props) {
       <div className="grid grid-cols-1 items-center gap-2 px-4 py-2 text-xs lg:grid-cols-[1fr_auto]">
         <div>
           <div className="font-bold">
-            MaternaTrack <span className="font-normal text-slate-400">| MEDITECH Expanse • L&amp;D Postpartum Unit</span>
+            Companion Loop <span className="font-normal text-slate-400">| L&amp;D Postpartum Unit (East Wing)</span>
           </div>
           <div className="text-[11px] text-slate-400">Worklists &gt; Post-Discharge Triage &amp; Outreach</div>
         </div>

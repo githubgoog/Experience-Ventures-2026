@@ -52,10 +52,10 @@ export function LoginScreen({ lockedProfile, onLogin }: Props) {
             </div>
             <div>
               <div className="text-sm font-bold tracking-tight">
-                MaternaTrack
+                Companion Loop
               </div>
               <div className="text-[11px] text-slate-300">
-                MEDITECH Expanse • L&amp;D Postpartum Unit (East Wing)
+                L&amp;D Postpartum Unit (East Wing)
               </div>
             </div>
           </div>
@@ -162,7 +162,7 @@ export function LoginScreen({ lockedProfile, onLogin }: Props) {
             className="flex w-full items-center justify-center gap-2 rounded-sm bg-blue-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-800"
           >
             <UserCheck className="h-4 w-4" />
-            {lockedProfile ? 'Unlock Workstation' : 'Sign In to MaternaTrack Worklist'}
+            {lockedProfile ? 'Unlock Workstation' : 'Sign In to Triage Worklist'}
           </button>
         </form>
 

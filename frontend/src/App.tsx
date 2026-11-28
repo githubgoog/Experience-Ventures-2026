@@ -4,6 +4,7 @@ import type { Alert, ConnectionState, LiveUpdate, Patient } from './types'
 import { Header, type Tab } from './components/Header'
 import { MetricsStrip } from './components/MetricsStrip'
 import { TriageCard } from './components/TriageCard'
+import { PatientDetail } from './components/PatientDetail'
 import { CensusTable } from './components/CensusTable'
 
 function chime() {
@@ -38,6 +39,7 @@ export default function App() {
   const [newAlertIds, setNewAlertIds] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('all')
   const [lastRefresh, setLastRefresh] = useState(new Date())
   const toastTimer = useRef<number | undefined>(undefined)
@@ -97,6 +99,10 @@ export default function App() {
     <div className="min-h-screen bg-slate-100 font-sans text-slate-900">
       <Header connection={connection} census={census} tab={tab} onTab={setTab} lastRefresh={lastRefresh} autoRefresh={api.mode === 'live'} />
       <main className="mx-auto max-w-[1600px] space-y-3 p-3">
+        {selectedId && byId.get(selectedId) ? (
+          <PatientDetail patient={byId.get(selectedId)!} onBack={() => setSelectedId(null)} />
+        ) : (
+          <>
         {loadError && (
           <div className="border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
             Could not load data from the backend: {loadError}
@@ -134,7 +140,10 @@ export default function App() {
         <CensusTable
           census={census.filter((p) => tab === 'all' || (tab === 'active' ? p.status !== 'GREEN' : p.status === 'GREEN'))}
           flashIds={flashIds}
+          onSelect={setSelectedId}
         />
+          </>
+        )}
 
         <footer className="pb-16 text-center text-xs font-semibold tracking-wide text-slate-500">
           PHIPA-Aware | Local Data Sovereignty | Mock Demo Data Only

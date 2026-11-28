@@ -31,7 +31,7 @@ export const SEED_PATIENTS: Patient[] = [
   { ...P(1, 'Selam T.', CS, 4, 'Tigrinya', 'Today 08:30 AM', 36.8), dob: '1996-04-12' },
   P(2, 'Maria G.', SVD, 2, 'Spanish', 'Today 10:14 AM', 36.9, 'YELLOW'),
   P(3, 'Amina K.', SVD, 3, 'Somali', 'Yesterday 06:00 PM', null, 'AMBER'),
-  P(4, 'Jessica L.', CS, 7, 'English', 'Today 09:45 AM', 36.6),
+  P(4, 'Jessica L.', CS, 7, 'English', 'Today 10:20 AM', 39.4, 'RED'),
   P(5, 'Fatima K.', SVD, 2, 'Arabic', 'Today 09:02 AM', 36.7),
   P(6, 'Sarah M.', OASIS, 4, 'English', 'Today 08:30 AM', 36.8),
   P(7, 'Chloe D.', CS, 10, 'French', 'Today 10:01 AM', 36.5),
@@ -39,7 +39,7 @@ export const SEED_PATIENTS: Patient[] = [
   P(9, 'Mei L.', CS, 2, 'Cantonese', 'Today 08:55 AM', 36.7),
   P(10, 'Aisha B.', SVD, 7, 'Arabic', 'Today 09:38 AM', 36.8),
   P(11, 'Emily R.', CS, 4, 'English', 'Today 10:14 AM', 36.7),
-  P(12, 'Nadia H.', OASIS, 7, 'Arabic', 'Today 08:47 AM', 36.6),
+  P(12, 'Nadia H.', OASIS, 7, 'Arabic', 'Today 10:22 AM', 39.2, 'RED'),
   P(13, 'Grace O.', SVD, 10, 'English', 'Today 09:10 AM', 36.5),
   P(14, 'Hana W.', CS, 14, 'Tigrinya', 'Today 08:30 AM', 36.7),
   P(15, 'Sofia V.', SVD, 4, 'Spanish', 'Today 09:50 AM', 36.8),
@@ -49,6 +49,24 @@ export const SEED_PATIENTS: Patient[] = [
 ]
 
 export const SEED_ALERTS: Alert[] = [
+  // (RED example exported separately as SEED_RED_ALERT, merged in adapter)
+  {
+    id: 'AL-4',
+    patientId: 'PT-1052',
+    status: 'RED',
+    raisedAt: 3,
+    badges: ['POD: Day 7 (OASIS 3rd)', 'Language: Arabic'],
+    telemetry: ['Recorded Temp: 39.2°C', 'Threshold: >= 39.0°C (auto-escalation)', 'Reported: Chills'],
+    sbar: {
+      situation: 'Day 7 post-OASIS 3rd degree repair reporting 39.2°C with chills.',
+      background: 'Spontaneous vaginal delivery with 3rd degree tear. No antipyretic reported in last 6 hours.',
+      assessment: 'Temperature at or above the 39.0°C emergency threshold. Needs urgent clinician assessment.',
+      recommendation: 'Patient instructed per protocol to call 911 / go to ER. Nurse to confirm contact immediately. Interpreter required (Arabic).',
+    },
+    interpreterLanguage: 'Arabic',
+    primaryAction: { kind: 'interpreter', label: 'Launch Arabic Phone Encounter' },
+    acknowledged: false,
+  },
   {
     id: 'AL-2',
     patientId: 'PT-1042',
@@ -74,6 +92,32 @@ export const SEED_ALERTS: Alert[] = [
     acknowledged: false,
   },
 ]
+
+export const SEED_RED_ALERT: Alert = {
+  id: 'AL-4',
+  patientId: 'PT-1044',
+  status: 'RED',
+  raisedAt: 3,
+  badges: ['POD: Day 7 (C-Section)', 'Language: English'],
+  telemetry: [
+    'Recorded Temp: 39.4°C',
+    'Rigors: Shaking Chills Reported',
+    'Incision: Redness + Drainage Reported',
+  ],
+  sbar: {
+    situation:
+      'Day 7 C-Section reporting 39.4°C with shaking chills and incision redness with drainage.',
+    background:
+      'Primary C-section. No antipyretic reported in the last 6 hours, so the reading is unmasked.',
+    assessment:
+      'Temperature at or above 39.0°C meets the RED escalation threshold, with systemic and wound symptoms reported. Needs immediate clinician assessment.',
+    recommendation:
+      'Immediate nurse call. Direct patient to the nearest Emergency Department or 911 per protocol. Notify on-call OB.',
+  },
+  primaryAction: { kind: 'courtesy_call', label: 'Call Patient Now — ED Directive' },
+  secondaryActions: ['Notify On-Call OB'],
+  acknowledged: false,
+}
 
 // Delivered by the mock adapter when "Selam's text" arrives (mirrors a live WebSocket update).
 export const SELAM_ESCALATION_PATIENT: Patient = {

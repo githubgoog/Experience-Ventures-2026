@@ -42,3 +42,22 @@ export interface LiveUpdate {
 }
 
 export type ConnectionState = 'connected' | 'disconnected' | 'mock'
+
+export interface ChatMessage {
+  id: string
+  from: 'patient' | 'system'
+  text: string
+  /** English subtitle shown under native-language text */
+  translation?: string
+  time: string
+}
+
+export interface MedicalSummary {
+  generatedAt: string
+  reasonForReview: string
+  interval: string[]
+  vitals: { day: string; temp: string; analgesic: string; note?: string }[]
+  symptoms: string[]
+  flags: string[]
+  followUp: string
+}

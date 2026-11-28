@@ -8,7 +8,7 @@ const PILL = {
   RED: { text: 'CRITICAL', cls: 'bg-red-100 text-red-800 border-red-300' },
 } as const
 
-export function CensusTable({ census, flashIds }: { census: Patient[]; flashIds: Set<string> }) {
+export function CensusTable({ census, flashIds, onSelect }: { census: Patient[]; flashIds: Set<string>; onSelect: (id: string) => void }) {
   const [q, setQ] = useState('')
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -26,8 +26,8 @@ export function CensusTable({ census, flashIds }: { census: Patient[]; flashIds:
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search MRN, name, language…"
-          className="w-60 rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs focus:border-blue-600 focus:outline-none"
+          placeholder="Search MRN, name, language… (click a row to open texts)"
+          className="w-80 rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs focus:border-blue-600 focus:outline-none"
         />
       </div>
       <div className="overflow-x-auto">
@@ -43,6 +43,7 @@ export function CensusTable({ census, flashIds }: { census: Patient[]; flashIds:
             {rows.map((p, i) => (
               <tr
                 key={p.id}
+                onClick={() => onSelect(p.id)}
                 className={`h-9 cursor-pointer border-b border-slate-200 transition-colors ${
                   flashIds.has(p.id)
                     ? 'animate-pulse bg-amber-100'

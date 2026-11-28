@@ -1,9 +1,10 @@
 import type { Alert, Patient } from '../types'
+import { Dot } from './MetricsStrip'
 
 const TOP = {
-  RED: { bar: 'bg-red-50 border-red-300', tag: '🔴 [CRITICAL — IMMEDIATE ESCALATION]' },
-  YELLOW: { bar: 'bg-amber-50 border-amber-200', tag: '🟡 [NURSE REVIEW REQUIRED]' },
-  AMBER: { bar: 'bg-orange-50 border-orange-200', tag: '🟠 [OUTREACH]' },
+  RED: { bar: 'bg-red-50 border-red-300', tag: '[CRITICAL — IMMEDIATE ESCALATION]', dot: 'bg-red-600' },
+  YELLOW: { bar: 'bg-amber-50 border-amber-200', tag: '[NURSE REVIEW REQUIRED]', dot: 'bg-yellow-400' },
+  AMBER: { bar: 'bg-orange-50 border-orange-200', tag: '[OUTREACH]', dot: 'bg-orange-500' },
 } as const
 
 const btn = 'rounded-sm border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50'
@@ -27,7 +28,7 @@ export function TriageCard({ alert, patient, isNew, onAcknowledge, onAction }: P
     >
       <div className={`flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-xs ${t.bar}`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-bold">{t.tag}</span>
+          <span className="font-bold"><Dot c={t.dot} />{t.tag}</span>
           <b className="text-sm">{patient.name}</b>
           <span className="font-mono">MRN: {patient.id}</span>
           {patient.dob && <span className="font-mono">DOB: {patient.dob}</span>}

@@ -66,14 +66,14 @@ export function PatientDetail({
           ? 'border-orange-300 bg-orange-50 text-orange-900'
           : 'border-emerald-300 bg-emerald-50 text-emerald-900'
 
-  const patientBubbleClass =
+  const statusDotClass =
     patient.status === 'RED'
-      ? 'bg-slate-200 text-slate-900 border-2 border-red-600'
+      ? 'bg-red-600'
       : patient.status === 'YELLOW'
-        ? 'bg-slate-200 text-slate-900 border-2 border-amber-400'
+        ? 'bg-yellow-400'
         : patient.status === 'AMBER'
-          ? 'bg-slate-200 text-slate-900 border-2 border-orange-500'
-          : 'bg-slate-200 text-slate-900 border-2 border-emerald-500'
+          ? 'bg-orange-500'
+          : 'bg-emerald-500'
 
   const handleSendSms = (e: React.FormEvent) => {
     e.preventDefault()
@@ -106,7 +106,10 @@ export function PatientDetail({
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Worklist
           </button>
-          <b className="text-sm">{patient.name}</b>
+          <b className="flex items-center gap-1.5 text-sm">
+            <span className={`inline-block h-2.5 w-2.5 rounded-full ${statusDotClass}`} />
+            {patient.name}
+          </b>
           <span className="font-mono">MRN: {patient.id}</span>
           {patient.dob && <span className="font-mono">DOB: {patient.dob}</span>}
           <span>
@@ -195,7 +198,7 @@ export function PatientDetail({
                   <div
                     key={i}
                     className={`flex flex-col ${
-                      isNurse ? 'items-end' : 'items-start'
+                      isPatient ? 'items-start' : 'items-end'
                     }`}
                   >
                     <div
@@ -203,7 +206,7 @@ export function PatientDetail({
                         isNurse
                           ? 'rounded-2xl rounded-br-sm bg-blue-700 text-white'
                           : isPatient
-                            ? `rounded-2xl rounded-bl-sm ${patientBubbleClass}`
+                            ? 'rounded-2xl rounded-bl-sm bg-slate-200 text-slate-900'
                             : 'rounded-sm border border-slate-300 bg-[#F8F6F0] text-black'
                       }`}
                     >

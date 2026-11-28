@@ -39,6 +39,7 @@ export interface Alert {
 export interface LiveUpdate {
   patient: Patient
   alert?: Alert
+  faqDeflectedToast?: string
 }
 
 export type ConnectionState = 'connected' | 'disconnected' | 'mock'

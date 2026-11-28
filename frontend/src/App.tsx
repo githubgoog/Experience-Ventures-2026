@@ -45,7 +45,7 @@ export default function App() {
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set())
   const [newAlertIds, setNewAlertIds] = useState<Set<string>>(new Set())
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ msg: string; tone?: 'dark' | 'green' } | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('all')
@@ -67,13 +67,17 @@ export default function App() {
   chimeRef.current = prefs.chimeEnabled
   const toastTimer = useRef<number | undefined>(undefined)
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg)
+  const showToast = useCallback((msg: string, tone: 'dark' | 'green' = 'dark') => {
+    setToast({ msg, tone })
     window.clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToast(null), 3500)
   }, [])
 
   const applyUpdate = useCallback((u: LiveUpdate) => {
+    if (u.faqDeflectedToast) {
+      showToast(u.faqDeflectedToast, 'green')
+      return
+    }
     setCensus((prev) =>
       prev.some((p) => p.id === u.patient.id)
         ? prev.map((p) => (p.id === u.patient.id ? u.patient : p))
@@ -279,13 +283,24 @@ export default function App() {
       </main>
 
       {api.mode === 'mock' && api.simulateIncomingText && (
-        <button
-          type="button"
-          onClick={() => api.simulateIncomingText?.()}
-          className="fixed right-4 bottom-4 rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 shadow-lg hover:bg-slate-800"
-        >
-          Rehearsal (mock only): simulate Selam's text
-        </button>
+        <div className="fixed right-4 bottom-4 flex flex-wrap gap-2">
+          {api.simulateFaqDeflection && (
+            <button
+              type="button"
+              onClick={() => api.simulateFaqDeflection?.()}
+              className="rounded-sm border border-emerald-700 bg-emerald-900 px-3 py-2 text-xs font-semibold text-emerald-100 shadow-lg hover:bg-emerald-800"
+            >
+              1. Simulate FAQ ("Can I shower?")
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => api.simulateIncomingText?.()}
+            className="rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 shadow-lg hover:bg-slate-800"
+          >
+            2. Simulate Selam&apos;s Masked Fever Text
+          </button>
+        </div>
       )}
       {activeCall && (
         <CallModal
@@ -301,8 +316,14 @@ export default function App() {
         />
       )}
       {toast && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 rounded-sm bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xl">
-          {toast}
+        <div
+          className={`fixed right-4 bottom-16 rounded-sm px-4 py-2 text-xs font-semibold shadow-xl ${
+            toast.tone === 'green'
+              ? 'border border-emerald-300 bg-emerald-50 text-emerald-900'
+              : 'bg-slate-900 text-white'
+          }`}
+        >
+          {toast.msg}
         </div>
       )}
     </div>

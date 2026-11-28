@@ -28,7 +28,7 @@ const OASIS = 'OASIS 3rd'
 // Selam starts GREEN (16 green / 1 yellow / 1 amber) and flips to YELLOW when the
 // live text arrives -> 15 green / 2 yellow / 1 amber.
 export const SEED_PATIENTS: Patient[] = [
-  { ...P(1, 'Selam T.', CS, 4, 'Tigrinya', 'Today 08:30 AM', 36.8), dob: '1996-04-12' },
+  { ...P(1, 'Selam T.', CS, 4, 'Tigrinya', 'Today 08:30 AM', 36.6), dob: '1996-04-12' },
   P(2, 'Maria G.', SVD, 2, 'Spanish', 'Today 10:14 AM', 36.9, 'YELLOW'),
   P(3, 'Amina K.', SVD, 3, 'Somali', 'Yesterday 06:00 PM', null, 'AMBER'),
   P(4, 'Jessica L.', CS, 7, 'English', 'Today 10:20 AM', 39.4, 'RED'),
@@ -134,20 +134,19 @@ export const SELAM_ESCALATION_ALERT: Alert = {
   raisedAt: 2,
   badges: ['POD: Day 4 (C-Section)', 'Language: Tigrinya'],
   telemetry: [
-    'Recorded Temp: 37.6°C',
-    '⚠️ Flag: Antipyretic Masked Window (Acetaminophen 500mg QID)',
-    'Pain Score: 7/10 (Worsening)',
-    'Rigors: Shaking Chills Reported',
+    'Temp: 37.6°C',
+    '⚠️ Flag: Antipyretic Masked Window (Acetaminophen Active)',
+    'Incision Pain: Worsening',
   ],
   sbar: {
     situation:
-      'Day 4 C-Section reporting 37.6°C with worsening surgical incision pain and chills.',
+      'Day 4 Post-C-Section reporting 37.6°C with worsening surgical wound pain and rigors.',
     background:
-      'Active on regular Acetaminophen 500mg QID (antipyretic may suppress a typical 38.0°C spike).',
+      'Primary C-Section. Scheduled Acetaminophen 500mg QID chemically suppressing standard ≥38.0°C fever spikes.',
     assessment:
-      'Worsening incision pain + chills + recent antipyretic — possible masked fever. Needs clinician assessment.',
+      'Worsening incision pain + rigors + recent antipyretic — possible masked fever. Needs clinician evaluation.',
     recommendation:
-      'Nurse telephone triage within 2 hours. Medical interpreter required (Tigrinya).',
+      'Nurse telephone triage within 2 hours. Medical telephone interpreter required (Tigrinya).',
   },
   interpreterLanguage: 'Tigrinya',
   primaryAction: { kind: 'interpreter', label: 'Launch Tigrinya Phone Encounter' },

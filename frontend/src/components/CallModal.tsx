@@ -67,7 +67,7 @@ export function CallModal({
         <div className="flex items-center justify-between border-b border-slate-300 bg-slate-900 px-4 py-2.5 text-white">
           <div className="flex items-center gap-2 text-xs font-bold">
             <PhoneCall className="h-4 w-4 text-emerald-400" />
-            Outbound Clinical Voice Encounter
+            3-Way Hospital Interpreter Bridge
           </div>
           <span className="font-mono text-[10px] text-slate-300">
             MRN: {patient.id}

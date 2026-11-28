@@ -25,7 +25,8 @@ export interface CompanionApi {
     onUpdate: (u: LiveUpdate) => void,
     onConnection: (s: ConnectionState) => void,
   ): () => void
-  /** Mock mode only: rehearse the live-text trigger without the backend. */
+  /** Mock mode only: rehearse the live-text triggers without the backend. */
+  simulateFaqDeflection?: () => void
   simulateIncomingText?: () => void
 }
 
@@ -47,6 +48,14 @@ function createMockApi(): CompanionApi {
       listeners.add(onUpdate)
       onConnection('mock')
       return () => listeners.delete(onUpdate)
+    },
+    simulateFaqDeflection() {
+      const update: LiveUpdate = {
+        patient: structuredClone(SEED_PATIENTS[0]),
+        faqDeflectedToast:
+          '[Auto-Deflected FAQ: Incision & Wound Care — Tigrinya]',
+      }
+      listeners.forEach((l) => l(update))
     },
     simulateIncomingText() {
       const update: LiveUpdate = {

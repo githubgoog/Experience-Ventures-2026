@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './services/api'
-import type { Alert, LiveUpdate, Patient } from './types'
+import type { Alert, LiveUpdate, Patient, Status } from './types'
 import {
   CLINICIAN_PROFILES,
   DEFAULT_PREFS,
@@ -112,6 +112,58 @@ export default function App() {
     api.acknowledge(id).catch(() => showToast('Acknowledge failed to sync'))
   }
 
+  const reclassifyPatient = (patientId: string, nextStatus: Status) => {
+    const target = census.find((p) => p.id === patientId)
+    if (!target || target.status === nextStatus) return
+
+    setCensus((prev) =>
+      prev.map((p) => (p.id === patientId ? { ...p, status: nextStatus } : p)),
+    )
+
+    if (nextStatus === 'GREEN') {
+      setAlerts((prev) => prev.filter((a) => a.patientId !== patientId))
+    } else {
+      setAlerts((prev) => {
+        const existing = prev.find((a) => a.patientId === patientId)
+        if (existing) {
+          return prev.map((a) =>
+            a.patientId === patientId
+              ? { ...a, status: nextStatus, raisedAt: Date.now(), acknowledged: false }
+              : a,
+          )
+        }
+        const manualAlert: Alert = {
+          id: `AL-MAN-${patientId}`,
+          patientId,
+          status: nextStatus,
+          raisedAt: Date.now(),
+          badges: [
+            `POD: Day ${target.postpartumDay} (${target.delivery})`,
+            `Language: ${target.language}`,
+            'Manual Clinician Designation',
+          ],
+          telemetry: [
+            target.temp !== null ? `Recorded Temp: ${target.temp.toFixed(1)}°C` : 'Temp: —',
+            `Designated ${nextStatus} by ${profile?.name ?? 'Clinician'}`,
+          ],
+          summary: `Manually designated as ${nextStatus} by ${profile?.name ?? 'clinician'}.`,
+          interpreterLanguage: target.language !== 'English' ? target.language : undefined,
+          primaryAction: {
+            kind: target.language !== 'English' ? 'interpreter' : 'protocol',
+            label:
+              target.language !== 'English'
+                ? `Launch ${target.language} Phone Encounter`
+                : 'Review Clinical Protocol',
+          },
+          acknowledged: false,
+        }
+        return [manualAlert, ...prev]
+      })
+    }
+
+    showToast(`${target.name} reclassified to ${nextStatus}`)
+  }
+
   const queue = [...alerts].sort(
     (a, b) => PRIORITY[a.status] - PRIORITY[b.status] || b.raisedAt - a.raisedAt,
   )
@@ -166,8 +218,7 @@ export default function App() {
           <PatientDetail
             patient={byId.get(selectedId)!}
             clinicianLabel={`${profile.name}, ${profile.credentials}`}
-            interpreterNetwork={prefs.interpreterNetwork}
-            onCallEnded={showToast}
+            onReclassify={reclassifyPatient}
             onBack={() => setSelectedId(null)}
           />
         ) : (

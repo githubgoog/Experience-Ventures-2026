@@ -1,7 +1,7 @@
 import type { ConnectionState, Patient } from '../types'
 import { liveEndpoint } from '../services/api'
 
-export type Tab = 'all' | 'active' | 'normal'
+export type Tab = 'all' | 'active' | 'normal' | 'GREEN' | 'YELLOW' | 'AMBER' | 'RED'
 
 interface Props {
   connection: ConnectionState
@@ -35,22 +35,24 @@ export function Header({ connection, census, tab, onTab, lastRefresh, autoRefres
           </div>
           <div className="text-[11px] text-slate-400">Worklists &gt; Post-Discharge Triage &amp; Outreach</div>
         </div>
-        <nav className="flex gap-1" aria-label="Census filter">
-          {tabs.map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => onTab(k)}
-              className={`rounded-sm border px-3 py-1 font-semibold ${
-                tab === k
-                  ? 'border-blue-400 bg-blue-700 text-white'
-                  : 'border-slate-600 bg-slate-800 text-slate-300 hover:bg-slate-700'
-              }`}
-            >
-              [ {label} ]
-            </button>
-          ))}
-        </nav>
+        <label className="flex items-center justify-center gap-2">
+          <span className="text-[11px] text-slate-400">Patient List:</span>
+          <select
+            value={tab}
+            onChange={(e) => onTab(e.target.value as Tab)}
+            className="rounded-sm border border-blue-400 bg-blue-700 px-3 py-1 text-xs font-semibold text-white focus:outline-none"
+          >
+            {tabs.map(([k, label]) => (
+              <option key={k} value={k} className="bg-white text-slate-900">{label}</option>
+            ))}
+            <optgroup label="By Status" className="bg-white text-slate-900">
+              <option value="GREEN">Stable Baseline</option>
+              <option value="YELLOW">Nurse Triage Review</option>
+              <option value="AMBER">Unresponsive Outreach</option>
+              <option value="RED">Critical 911 Flag</option>
+            </optgroup>
+          </select>
+        </label>
         <div className="text-left lg:text-right">
           <div className="font-mono text-[11px]">
             <span className={feed.dot}>●</span> {feed.text}

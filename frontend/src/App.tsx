@@ -108,7 +108,7 @@ export default function App() {
             Could not load data from the backend: {loadError}
           </div>
         )}
-        <MetricsStrip census={census} />
+        <MetricsStrip census={census} tab={tab} onTab={setTab} />
 
         <section aria-label="Active clinical triage queue" className="space-y-2">
           <h2 className="border-b border-slate-300 pb-1 text-xs font-bold tracking-wider text-slate-600 uppercase">
@@ -138,7 +138,9 @@ export default function App() {
         </section>
 
         <CensusTable
-          census={census.filter((p) => tab === 'all' || (tab === 'active' ? p.status !== 'GREEN' : p.status === 'GREEN'))}
+          census={census.filter((p) =>
+            tab === 'all' ? true : tab === 'active' ? p.status !== 'GREEN' : tab === 'normal' ? p.status === 'GREEN' : p.status === tab,
+          )}
           flashIds={flashIds}
           onSelect={setSelectedId}
         />

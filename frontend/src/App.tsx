@@ -158,7 +158,11 @@ export default function App() {
       </div>
       <main className="mx-auto max-w-[1600px] space-y-3 p-3">
         {selectedId && byId.get(selectedId) ? (
-          <PatientDetail patient={byId.get(selectedId)!} onBack={() => setSelectedId(null)} />
+          <PatientDetail
+            patient={byId.get(selectedId)!}
+            clinicianLabel={`${profile.name}, ${profile.credentials}`}
+            onBack={() => setSelectedId(null)}
+          />
         ) : (
           <>
         {loadError && (

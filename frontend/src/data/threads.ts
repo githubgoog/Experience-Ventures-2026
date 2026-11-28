@@ -7,84 +7,265 @@ export interface ThreadMsg {
   time: string
 }
 
-export interface Summary {
-  headline: string
-  points: string[]
+export interface ClinicalDocument {
+  title: string
+  chiefComplaint: string
+  sbar: {
+    situation: string
+    background: string
+    assessment: string
+    recommendation: string
+  }
+  vitals: {
+    temp: string
+    antipyretic: string
+    symptoms: string
+    lastContact: string
+  }
+  communicationPlan: string
 }
 
 // MOCK DEMO DATA ONLY. In live mode these come from the backend (GET /patients/:id/thread).
 export function getThread(p: Patient): ThreadMsg[] {
   const base: ThreadMsg[] = [
-    { from: 'system', time: 'Day 2 09:00', text: `Hello ${p.name.split(' ')[0]}, this is Companion Loop from the hospital. Reply 1 if you feel well, 2 if you have concerns.` },
+    {
+      from: 'system',
+      time: 'Day 2 09:00',
+      text: `Hello ${p.name.split(' ')[0]}, this is Companion Loop from the hospital. Reply 1 if you feel well, 2 if you have concerns.`,
+    },
     { from: 'patient', time: 'Day 2 09:12', text: '1' },
   ]
   if (p.id === 'PT-1041') {
     const t: ThreadMsg[] = [
       ...base,
-      { from: 'patient', time: 'Day 4 08:20', native: 'በዚ ፋሻ ገይረ ክሕጸብ ይኽእል ድየ?', text: 'Can I shower with my bandage?' },
-      { from: 'system', time: 'Day 4 08:20', text: 'Yes, if your dressing is waterproof. Do not scrub the incision or soak in a bath. Pat dry gently. (Automated discharge FAQ)' },
-      { from: 'system', time: 'Day 4 08:30', text: 'Scheduled check-in. What is your temperature in °C?' },
+      {
+        from: 'patient',
+        time: 'Day 4 08:20',
+        native: 'በዚ ፋሻ ገይረ ክሕጸብ ይኽእል ድየ?',
+        text: 'Can I shower with my bandage?',
+      },
+      {
+        from: 'system',
+        time: 'Day 4 08:20',
+        text: 'Yes, if your dressing is waterproof. Do not scrub the incision or soak in a bath. Pat dry gently. (Automated discharge FAQ)',
+      },
+      {
+        from: 'system',
+        time: 'Day 4 08:30',
+        text: 'Scheduled check-in. What is your temperature in °C?',
+      },
     ]
     if (p.status === 'GREEN') return t
     return [
       ...t,
       { from: 'patient', time: 'Day 4 08:31', text: '37.6' },
-      { from: 'system', time: 'Day 4 08:31', text: 'Have you taken Tylenol (acetaminophen) in the last 6 hours? 1 = Yes, 2 = No' },
+      {
+        from: 'system',
+        time: 'Day 4 08:31',
+        text: 'Have you taken Tylenol (acetaminophen) in the last 6 hours? 1 = Yes, 2 = No',
+      },
       { from: 'patient', time: 'Day 4 08:32', text: '1' },
-      { from: 'system', time: 'Day 4 08:32', text: 'Is your incision pain worsening? 1 = Yes, 2 = No' },
+      {
+        from: 'system',
+        time: 'Day 4 08:32',
+        text: 'Is your incision pain worsening? 1 = Yes, 2 = No',
+      },
       { from: 'patient', time: 'Day 4 08:32', text: '1' },
-      { from: 'patient', time: 'Day 4 08:34', native: 'ኣካላተይ የንቀጥቅጥ ኣሎ', text: 'I have shaking chills.' },
-      { from: 'system', time: 'Day 4 08:34', text: 'Thank you. A nurse will call you within 2 hours with an interpreter.' },
+      {
+        from: 'patient',
+        time: 'Day 4 08:34',
+        native: 'ኣካላተይ የንቀጥቅጥ ኣሎ',
+        text: 'I have shaking chills.',
+      },
+      {
+        from: 'system',
+        time: 'Day 4 08:34',
+        text: 'Thank you. A nurse will call you within 2 hours with an interpreter.',
+      },
     ]
   }
   if (p.id === 'PT-1052')
     return [
       ...base,
-      { from: 'system', time: 'Day 7 10:15', text: 'Scheduled check-in. What is your temperature in °C?' },
+      {
+        from: 'system',
+        time: 'Day 7 10:15',
+        text: 'Scheduled check-in. What is your temperature in °C?',
+      },
       { from: 'patient', time: 'Day 7 10:19', text: '39.2' },
-      { from: 'system', time: 'Day 7 10:19', text: 'Do you have chills or shaking? 1 = Yes, 2 = No' },
+      {
+        from: 'system',
+        time: 'Day 7 10:19',
+        text: 'Do you have chills or shaking? 1 = Yes, 2 = No',
+      },
       { from: 'patient', time: 'Day 7 10:20', text: '1' },
-      { from: 'system', time: 'Day 7 10:20', text: 'Your temperature needs urgent attention. Call 911 or go to the nearest emergency department now. A nurse is also being alerted.' },
+      {
+        from: 'system',
+        time: 'Day 7 10:20',
+        text: 'Your temperature needs urgent attention. Call 911 or go to the nearest emergency department now. A nurse is also being alerted.',
+      },
+    ]
+  if (p.id === 'PT-1044')
+    return [
+      ...base,
+      {
+        from: 'system',
+        time: 'Day 7 10:12',
+        text: 'Scheduled check-in. What is your temperature in °C?',
+      },
+      { from: 'patient', time: 'Day 7 10:20', text: '39.4' },
+      {
+        from: 'system',
+        time: 'Day 7 10:20',
+        text: 'Your temperature needs urgent attention. Call 911 or go to the nearest emergency department now. A nurse is also being alerted.',
+      },
     ]
   if (p.id === 'PT-1042')
     return [
       ...base,
-      { from: 'system', time: 'Day 2 10:10', text: 'Scheduled check-in. Do you have a blood pressure reading? Reply with the top number.' },
+      {
+        from: 'system',
+        time: 'Day 2 10:10',
+        text: 'Scheduled check-in. Do you have a blood pressure reading? Reply with the top number.',
+      },
       { from: 'patient', time: 'Day 2 10:14', text: '142' },
-      { from: 'system', time: 'Day 2 10:14', text: 'Thank you. A nurse will review your reading and contact you.' },
+      {
+        from: 'system',
+        time: 'Day 2 10:14',
+        text: 'Thank you. A nurse will review your reading and contact you.',
+      },
     ]
   if (p.id === 'PT-1043')
     return [
-      { from: 'system', time: 'Day 3 08:00', text: 'Hello Amina, this is Companion Loop. Reply 1 if you feel well, 2 if you have concerns.' },
-      { from: 'system', time: 'Day 3 12:00', text: 'Gentle reminder: please reply to your check-in when you can.' },
+      {
+        from: 'system',
+        time: 'Day 3 08:00',
+        text: 'Hello Amina, this is Companion Loop. Reply 1 if you feel well, 2 if you have concerns.',
+      },
+      {
+        from: 'system',
+        time: 'Day 3 12:00',
+        text: 'Gentle reminder: please reply to your check-in when you can.',
+      },
     ]
   return [
     ...base,
-    { from: 'system', time: p.lastCheckIn, text: 'Scheduled check-in. What is your temperature in °C?' },
-    { from: 'patient', time: p.lastCheckIn, text: p.temp === null ? '—' : p.temp.toFixed(1) },
-    { from: 'system', time: p.lastCheckIn, text: 'Thank you. Your care team has your update.' },
+    {
+      from: 'system',
+      time: p.lastCheckIn,
+      text: 'Scheduled check-in. What is your temperature in °C?',
+    },
+    {
+      from: 'patient',
+      time: p.lastCheckIn,
+      text: p.temp === null ? '—' : p.temp.toFixed(1),
+    },
+    {
+      from: 'system',
+      time: p.lastCheckIn,
+      text: 'Thank you. Your care team has your update.',
+    },
   ]
 }
 
-// Mock stand-in for the LLM that formats summaries. Descriptive only — no diagnoses.
-export function getSummary(p: Patient): Summary {
-  const who = `${p.name}, postpartum day ${p.postpartumDay} (${p.delivery}), preferred language ${p.language}.`
-  if (p.id === 'PT-1052')
+// Mock stand-in for structured clinical summary document. Descriptive only — no diagnoses.
+export function getClinicalDocument(p: Patient): ClinicalDocument {
+  if (p.id === 'PT-1052' || p.id === 'PT-1044') {
+    const tempStr = p.temp !== null ? `${p.temp.toFixed(1)}°C` : '—'
     return {
-      headline: 'Reported temperature at the emergency threshold.',
-      points: [who, 'Reported 39.2°C and chills in today\'s check-in.', 'No antipyretic reported in the last 6 hours.', 'Auto-escalated per the 39.0°C rule; patient was told to call 911 / go to ER.', 'Arabic interpreter needed for nurse contact.'],
+      title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+      chiefComplaint: `Temperature ${tempStr} (>= 39.0°C emergency threshold) reported via SMS check-in.`,
+      sbar: {
+        situation: `Postpartum Day ${p.postpartumDay} (${p.delivery}) reporting temperature ${tempStr}.`,
+        background: `Discharged with standard post-op surveillance. No antipyretic intake reported in the last 6 hours.`,
+        assessment: `Meets >= 39.0°C critical escalation criteria. Requires immediate clinician evaluation.`,
+        recommendation: `Automated 911/ED directive issued to patient. RN to confirm emergency contact immediately (${p.language} interpreter if needed).`,
+      },
+      vitals: {
+        temp: `${tempStr} (Critical >= 39.0°C)`,
+        antipyretic: 'None reported in last 6h',
+        symptoms: p.id === 'PT-1052' ? 'Chills / rigors reported' : 'High fever reported',
+        lastContact: p.lastCheckIn,
+      },
+      communicationPlan: `Primary language: ${p.language}. Connect hospital medical interpreter prior to outbound confirmation call.`,
     }
-  if (p.id === 'PT-1041' && p.status !== 'GREEN')
+  }
+
+  if (p.id === 'PT-1041' && p.status !== 'GREEN') {
     return {
-      headline: 'Low-grade temperature on acetaminophen with worsening pain and chills.',
-      points: [who, 'Reported 37.6°C, which is below the usual 38.0°C flag.', 'Took acetaminophen within the last 6 hours, which can hide a fever.', 'Reported worsening incision pain and shaking chills in free text.', 'Needs nurse phone contact within 2 hours with a Tigrinya interpreter.'],
+      title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+      chiefComplaint: 'Low-grade temperature (37.6°C) on recent acetaminophen with worsening pain and chills.',
+      sbar: {
+        situation: 'Day 4 Post-C-Section reporting 37.6°C, worsening surgical wound pain, and shaking chills.',
+        background: 'Active on regular Acetaminophen 500mg QID (antipyretic may mask a >= 38.0°C fever spike).',
+        assessment: 'Worsening incision pain + chills + recent antipyretic — possible masked fever. Needs clinician assessment.',
+        recommendation: 'Nurse telephone triage within 2 hours. Medical telephone interpreter required (Tigrinya).',
+      },
+      vitals: {
+        temp: '37.6°C (Antipyretic Window)',
+        antipyretic: 'Acetaminophen within < 6h',
+        symptoms: 'Worsening incision pain, shaking chills',
+        lastContact: p.lastCheckIn,
+      },
+      communicationPlan: 'Primary language: Tigrinya. Connect WRHN Lingotec / hospital interpreter before dialing.',
     }
-  if (p.id === 'PT-1042')
-    return { headline: 'Home blood pressure reading needs nurse review.', points: [who, 'Reported 142 systolic on a home cuff.', 'No other concerns reported in this check.'] }
-  if (p.id === 'PT-1043')
-    return { headline: 'No response to check-in (administrative outreach).', points: [who, 'Check-in sent 08:00 and a reminder at 12:00.', 'No reply after 8 hours. This is a communication gap, not a clinical report.'] }
+  }
+
+  if (p.id === 'PT-1042') {
+    return {
+      title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+      chiefComplaint: 'Elevated home blood pressure reading (142/92) reported during Day 2 check-in.',
+      sbar: {
+        situation: 'Day 2 Spontaneous Vaginal Delivery reporting home BP 142/92.',
+        background: 'Enrolled in postpartum SMS surveillance. No fever or wound concerns reported.',
+        assessment: 'Elevated postpartum blood pressure reading requiring RN protocol review.',
+        recommendation: 'Review postpartum hypertension protocol and follow up via telephone (Spanish interpreter).',
+      },
+      vitals: {
+        temp: p.temp !== null ? `${p.temp.toFixed(1)}°C` : '—',
+        antipyretic: 'Not reported',
+        symptoms: 'Home BP 142/92',
+        lastContact: p.lastCheckIn,
+      },
+      communicationPlan: 'Primary language: Spanish. Connect medical interpreter for BP symptom screening.',
+    }
+  }
+
+  if (p.id === 'PT-1043') {
+    return {
+      title: 'POSTPARTUM TELEMETRY & OUTREACH SUMMARY',
+      chiefComplaint: 'No patient response to scheduled Day 3 SMS check-in (8-hour outreach flag).',
+      sbar: {
+        situation: 'Day 3 Spontaneous Vaginal Delivery with no SMS reply after initial prompt (08:00) and nudge (12:00).',
+        background: 'Enrolled in automated SMS surveillance. No clinical warning signs reported prior.',
+        assessment: 'Administrative outreach gap — not a clinical escalation.',
+        recommendation: 'Trigger courtesy outreach call or re-send SMS prompt in Somali.',
+      },
+      vitals: {
+        temp: 'Not recorded',
+        antipyretic: 'Unknown',
+        symptoms: 'No response',
+        lastContact: p.lastCheckIn,
+      },
+      communicationPlan: 'Primary language: Somali. Confirm phone connectivity and preferred check-in channel.',
+    }
+  }
+
   return {
-    headline: 'No warning signs reported in this check.',
-    points: [who, `Last contact: ${p.lastCheckIn}.`, p.temp === null ? 'No temperature recorded.' : `Recorded temperature ${p.temp.toFixed(1)}°C.`, 'No action required from the nurse team.'],
+    title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+    chiefComplaint: 'Routine scheduled post-discharge SMS check-in.',
+    sbar: {
+      situation: `Postpartum Day ${p.postpartumDay} (${p.delivery}) completed scheduled check-in.`,
+      background: 'Enrolled in automated post-discharge surveillance.',
+      assessment: 'No warning signs reported in this check.',
+      recommendation: 'Continue routine automated SMS check-ins per schedule. No nurse action required.',
+    },
+    vitals: {
+      temp: p.temp !== null ? `${p.temp.toFixed(1)}°C` : '—',
+      antipyretic: 'None reported',
+      symptoms: 'None reported',
+      lastContact: p.lastCheckIn,
+    },
+    communicationPlan: `Primary language: ${p.language}. Automated multilingual SMS active.`,
   }
 }

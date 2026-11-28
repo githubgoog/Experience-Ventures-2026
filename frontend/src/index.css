@@ -18,3 +18,19 @@
   25%, 75% { background-color: rgb(250 204 21); }
 }
 .animate-row-flash { animation: row-flash 0.8s ease-in-out 3, none; background-color: rgb(254 249 195); }
+
+/* NursePhone (ported from the postpartum demo phone) */
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+.typing-dot { animation: typing-bounce 1.2s infinite ease-in-out; }
+
+@keyframes bubble-in {
+  from { transform: translateY(6px) scale(0.98); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.bubble-in { animation: bubble-in 180ms ease-out; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

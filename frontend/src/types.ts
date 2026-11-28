@@ -37,12 +37,35 @@ export interface Alert {
   acknowledged: boolean
   assignedTo?: string
   secondaryActions?: string[]
+  /** Live SMS alerts only: triage reason, original text, and parsed temperature. */
+  reason?: string
+  message?: string
+  reportedTemp?: number | null
 }
 
 export interface LiveUpdate {
   patient: Patient
   alert?: Alert
   faqDeflectedToast?: string
+  /** Mock rehearsal: messages to append to this patient's SMS thread. */
+  messages?: PhoneMessage[]
+}
+
+export type TriageLevel = 'RED' | 'YELLOW' | 'GREEN'
+
+/** One bubble in the nurse-facing phone (seed history, live thread, or local nurse send). */
+export interface PhoneMessage {
+  id: string
+  sender: 'patient' | 'care-team' | 'nurse'
+  text: string
+  /** Native-language original shown above the English text (seed only). */
+  native?: string
+  /** ISO timestamp; rendered as local HH:MM. */
+  time?: string
+  /** Pre-formatted label for seed history ("Day 4 08:20") when there is no ISO time. */
+  timeLabel?: string
+  level?: TriageLevel
+  status?: 'sending' | 'sent' | 'failed'
 }
 
 export type ConnectionState = 'connected' | 'disconnected' | 'mock'

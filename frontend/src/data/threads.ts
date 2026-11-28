@@ -1,4 +1,4 @@
-import type { Patient } from '../types'
+import type { Alert, Patient, PhoneMessage } from '../types'
 
 export interface ThreadMsg {
   from: 'system' | 'nurse' | 'patient'
@@ -267,6 +267,48 @@ export function getClinicalDocument(p: Patient): ClinicalDocument {
       lastContact: p.lastCheckIn,
     },
     communicationPlan: `Primary language: ${p.language}. Automated multilingual SMS active.`,
+  }
+}
+
+/**
+ * Seed history in the nurse phone's message shape. For the live patient the baseline
+ * (pre-escalation) history is used so mock fever messages don't mix with live texts.
+ */
+export function getPhoneSeed(p: Patient, live = false): PhoneMessage[] {
+  const src = getThread(live ? { ...p, status: 'GREEN' } : p)
+  return src.map((m, i) => ({
+    id: `seed-${p.id}-${i}`,
+    sender: m.from === 'system' ? 'care-team' : m.from,
+    text: m.text,
+    native: m.native,
+    timeLabel: m.time,
+  }))
+}
+
+/** Clinical document built from the newest live SMS alert (replaces seed data for live patients). */
+export function getLiveClinicalDocument(p: Patient, a: Alert): ClinicalDocument {
+  const temp = a.reportedTemp ?? null
+  const antipyretic = a.telemetry.some((t) => /antipyretic/i.test(t))
+  const symptoms = a.telemetry.filter((t) => !/temp|antipyretic/i.test(t))
+  const received = new Date(a.raisedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return {
+    title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+    chiefComplaint: a.reason ?? a.sbar?.assessment ?? a.summary ?? 'Live SMS alert',
+    sbar: a.sbar ?? {
+      situation: a.message ? `Patient reported via SMS: "${a.message}"` : (a.summary ?? '—'),
+      background: '—',
+      assessment: a.reason ?? '—',
+      recommendation: '—',
+    },
+    vitals: {
+      temp: temp !== null ? `${temp.toFixed(1)}°C (patient-reported)` : 'Not reported',
+      antipyretic: antipyretic ? 'Antipyretic reported' : 'None reported',
+      symptoms: symptoms.length ? symptoms.join('; ') : 'None reported',
+      lastContact: `Today ${received} (live SMS)`,
+    },
+    communicationPlan: `Primary language: ${p.language}. ${
+      a.interpreterLanguage ? `Connect a ${a.interpreterLanguage} medical interpreter before the callback. ` : ''
+    }Live SMS thread active; nurse replies are delivered to the patient's phone.`,
   }
 }
 

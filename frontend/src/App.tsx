@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './services/api'
-import type { Alert, LiveUpdate, Patient, Status } from './types'
+import type { Alert, LiveUpdate, Patient, PhoneMessage, Status } from './types'
 import {
   CLINICIAN_PROFILES,
   DEFAULT_PREFS,
@@ -49,6 +49,8 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [enrollOpen, setEnrollOpen] = useState(false)
+  // Mock rehearsal messages pushed into a patient's SMS thread (keyed by patient id).
+  const [simThreads, setSimThreads] = useState<Record<string, PhoneMessage[]>>({})
   const [tab, setTab] = useState<Tab>('all')
   const [profile, setProfile] = useState<ClinicianProfile | null>(() => {
     try {
@@ -71,6 +73,10 @@ export default function App() {
   }, [])
 
   const applyUpdate = useCallback((u: LiveUpdate) => {
+    const pushed = u.messages
+    if (pushed?.length) {
+      setSimThreads((t) => ({ ...t, [u.patient.id]: [...(t[u.patient.id] ?? []), ...pushed] }))
+    }
     if (u.faqDeflectedToast) {
       showToast(u.faqDeflectedToast, 'green')
       return
@@ -102,6 +108,7 @@ export default function App() {
     api.getAlerts().then(setAlerts)
     setFlashIds(new Set())
     setNewAlertIds(new Set())
+    setSimThreads({})
     showToast('Simulation reset to baseline')
   }, [showToast])
 
@@ -234,6 +241,10 @@ export default function App() {
         {selectedId && byId.get(selectedId) ? (
           <PatientDetail
             patient={byId.get(selectedId)!}
+            liveAlert={alerts
+              .filter((a) => a.patientId === selectedId && a.id.startsWith('sms-'))
+              .reduce<Alert | undefined>((n, a) => (!n || a.raisedAt > n.raisedAt ? a : n), undefined)}
+            extraMessages={simThreads[selectedId]}
             clinicianLabel={`${profile.name}, ${profile.credentials}`}
             onReclassify={reclassifyPatient}
             onBack={() => setSelectedId(null)}

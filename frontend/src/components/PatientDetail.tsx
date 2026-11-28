@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, FileText, Send } from 'lucide-react'
-import type { Patient, Status } from '../types'
-import { getClinicalDocument, getThread, type ThreadMsg } from '../data/threads'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, FileText } from 'lucide-react'
+import type { Alert, Patient, PhoneMessage, Status } from '../types'
+import { getClinicalDocument, getLiveClinicalDocument, getPhoneSeed } from '../data/threads'
+import { api, LIVE_PATIENT_ID, LIVE_PATIENT_PHONE } from '../services/api'
+import { NursePhone } from './NursePhone'
 
 interface Props {
   patient: Patient
+  /** Newest live SMS alert for this patient, if any (overrides seed chart content). */
+  liveAlert?: Alert
+  /** Mock rehearsal messages pushed into this patient's thread. */
+  extraMessages?: PhoneMessage[]
   clinicianLabel: string
   onReclassify: (patientId: string, status: Status) => void
   onBack: () => void
@@ -35,33 +41,29 @@ const STATUS_OPTIONS: { status: Status; label: string; activeCls: string }[] = [
 
 export function PatientDetail({
   patient,
+  liveAlert,
+  extraMessages,
   clinicianLabel,
   onReclassify,
   onBack,
 }: Props) {
-  // SMS Thread state
-  const [messages, setMessages] = useState<ThreadMsg[]>(() => getThread(patient))
-  const [draft, setDraft] = useState('')
-  const [senderMode, setSenderMode] = useState<'nurse' | 'patient'>('nurse')
-  const smsBottomRef = useRef<HTMLDivElement>(null)
+  const isLive = api.mode === 'live' && patient.id === LIVE_PATIENT_ID
+  const seedMessages = useMemo(
+    () => [...getPhoneSeed(patient, isLive), ...(extraMessages ?? [])],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [patient.id, patient.status, patient.temp, isLive, extraMessages],
+  )
 
   // RN Outreach & Handoff Notes state
   const [notes, setNotes] = useState<{ author: string; time: string; text: string }[]>([])
   const [noteDraft, setNoteDraft] = useState('')
 
-  // Reset per-patient state when switching patients or when a live simulation escalates status
   useEffect(() => {
-    setMessages(getThread(patient))
-    setDraft('')
     setNotes([])
     setNoteDraft('')
-  }, [patient.id, patient.temp])
+  }, [patient.id])
 
-  useEffect(() => {
-    smsBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages])
-
-  const doc = getClinicalDocument(patient)
+  const doc = liveAlert ? getLiveClinicalDocument(patient, liveAlert) : getClinicalDocument(patient)
 
   const tone =
     patient.status === 'RED'
@@ -80,25 +82,6 @@ export function PatientDetail({
         : patient.status === 'AMBER'
           ? 'bg-orange-500'
           : 'bg-emerald-500'
-
-  const handleSendSms = (e: React.FormEvent) => {
-    e.preventDefault()
-    const text = draft.trim()
-    if (!text) return
-    const now = new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-    setMessages((prev) => [
-      ...prev,
-      {
-        from: senderMode,
-        text,
-        time: `Today ${now}${senderMode === 'nurse' ? ' • You (Nurse)' : ' • Incoming'}`,
-      },
-    ])
-    setDraft('')
-  }
 
   return (
     <div className="space-y-3">
@@ -154,109 +137,16 @@ export function PatientDetail({
       </div>
 
       <div className="grid items-start gap-3 lg:grid-cols-[380px_minmax(0,1fr)]">
-        {/* LEFT COLUMN: Direct SMS Console */}
+        {/* LEFT COLUMN: Nurse phone (live SMS thread for the live patient, seed thread otherwise) */}
         <section
-          aria-label="Direct patient SMS console"
+          aria-label={`SMS thread with ${patient.name}`}
           className="flex flex-col items-center border border-slate-300 bg-white p-3 shadow-sm"
         >
-          <div className="mb-2 flex w-full items-center justify-between text-[11px] font-semibold text-slate-600">
-            <span>DIRECT SMS CONSOLE</span>
-            <div className="flex rounded-sm border border-slate-300 bg-slate-50 p-0.5 text-[10px]">
-              <button
-                type="button"
-                onClick={() => setSenderMode('nurse')}
-                className={`rounded-sm px-2 py-0.5 font-semibold ${
-                  senderMode === 'nurse'
-                    ? 'bg-blue-700 text-white'
-                    : 'text-slate-600'
-                }`}
-              >
-                Send as Nurse
-              </button>
-              <button
-                type="button"
-                onClick={() => setSenderMode('patient')}
-                className={`rounded-sm px-2 py-0.5 font-semibold ${
-                  senderMode === 'patient'
-                    ? 'bg-slate-800 text-white'
-                    : 'text-slate-600'
-                }`}
-              >
-                Simulate Patient
-              </button>
-            </div>
-          </div>
-
-          <div className="flex h-[640px] w-full max-w-[330px] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-white shadow-md">
-            <div className="border-b border-slate-200 bg-slate-100 px-4 pt-3 pb-2 text-center text-xs">
-              <div className="mx-auto mb-1 h-1.5 w-16 rounded-full bg-slate-800" />
-              <div className="font-bold text-slate-900">Companion Loop</div>
-              <div className="text-[10px] text-slate-500">
-                SMS • {patient.name} ({patient.language})
-              </div>
-            </div>
-
-            <div className="flex-1 space-y-2 overflow-y-auto bg-white px-3 py-3">
-              {messages.map((m, i) => {
-                const isPatient = m.from === 'patient'
-                const isNurse = m.from === 'nurse'
-                return (
-                  <div
-                    key={i}
-                    className={`flex flex-col ${
-                      isPatient ? 'items-start' : 'items-end'
-                    }`}
-                  >
-                    <div
-                      className={`max-w-[85%] px-3 py-1.5 text-[12px] leading-snug ${
-                        isNurse
-                          ? 'rounded-2xl rounded-br-sm bg-blue-700 text-white'
-                          : isPatient
-                            ? 'rounded-2xl rounded-bl-sm bg-slate-200 text-slate-900'
-                            : 'rounded-sm border border-slate-300 bg-[#F8F6F0] text-black'
-                      }`}
-                    >
-                      {m.native && (
-                        <div className="mb-1 border-b border-current/25 pb-1 font-medium">
-                          {m.native}
-                        </div>
-                      )}
-                      {m.text}
-                    </div>
-                    <span className="mt-0.5 px-1 text-[9px] text-slate-400">
-                      {m.time}
-                    </span>
-                  </div>
-                )
-              })}
-              <div ref={smsBottomRef} />
-            </div>
-
-            <form
-              onSubmit={handleSendSms}
-              className="flex items-center gap-2 border-t-2 border-slate-300 bg-slate-100 p-2.5"
-            >
-              <input
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={
-                  senderMode === 'nurse'
-                    ? `Type SMS to ${patient.name}...`
-                    : `Reply as ${patient.name}...`
-                }
-                className="min-w-0 flex-1 rounded-lg border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!draft.trim()}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800 active:scale-95 disabled:bg-slate-300 disabled:text-slate-500"
-              >
-                <Send className="h-4 w-4" />
-                Send
-              </button>
-            </form>
-          </div>
+          <NursePhone
+            patient={patient}
+            seedMessages={seedMessages}
+            livePhone={isLive ? LIVE_PATIENT_PHONE : undefined}
+          />
         </section>
 
         {/* MIDDLE COLUMN: Clinical Summary Document */}
@@ -268,6 +158,11 @@ export function PatientDetail({
             <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-slate-700 uppercase">
               <FileText className="h-4 w-4 text-blue-700" />
               {doc.title}
+              {liveAlert && (
+                <span className="rounded-sm bg-red-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white normal-case">
+                  ● Live SMS alert
+                </span>
+              )}
             </div>
             <span className="font-mono text-[11px] text-slate-500">
               MRN: {patient.id} • POD {patient.postpartumDay}

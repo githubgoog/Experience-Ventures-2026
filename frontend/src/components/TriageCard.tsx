@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import type { Alert, Patient } from '../types'
 import { Dot } from './MetricsStrip'
+import { LIVE_PATIENT_PHONE } from '../services/api'
+import { SmsThreadModal } from './SmsThreadModal'
 
 const TOP = {
   RED: { bar: 'bg-red-50 border-red-300', tag: '[CRITICAL — IMMEDIATE ESCALATION]', dot: 'bg-red-600' },
@@ -31,6 +34,8 @@ export function TriageCard({
   const t = TOP[alert.status]
   const pod = alert.badges.find((b) => b.startsWith('POD')) ?? `POD: Day ${patient.postpartumDay}`
   const mock = (label: string) => onAction(`${label} — ${patient.name} (mock action)`)
+  const isLive = alert.id.startsWith('sms-')
+  const [threadOpen, setThreadOpen] = useState(false)
 
   return (
     <article
@@ -38,6 +43,11 @@ export function TriageCard({
     >
       <div className={`flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-xs ${t.bar}`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {isLive && (
+            <span className="rounded-sm bg-red-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white">
+              ● LIVE
+            </span>
+          )}
           <span className="font-bold"><Dot c={t.dot} />{t.tag}</span>
           <b className="text-sm">{patient.name}</b>
           <span className="font-mono">MRN: {patient.id}</span>
@@ -59,7 +69,14 @@ export function TriageCard({
             Language: {patient.language}
             {alert.interpreterLanguage && alert.status !== 'AMBER' ? ' [Interpreter Flagged]' : ''}
           </span>
-          <span className="text-slate-500">Received: {isNew ? 'just now' : 'recently'}</span>
+          <span className="text-slate-500">
+            Received:{' '}
+            {isNew
+              ? 'just now'
+              : isLive
+                ? new Date(alert.raisedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : 'recently'}
+          </span>
         </div>
       </div>
 
@@ -92,11 +109,16 @@ export function TriageCard({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => onOpenChart(patient.id)}
+              onClick={() => (isLive ? setThreadOpen(true) : onOpenChart(patient.id))}
               className="rounded-sm bg-blue-700 px-3 py-1 text-xs font-medium text-white shadow-sm hover:bg-blue-800"
             >
-              📋 Chart Review &amp; SMS Thread
+              {isLive ? '💬 SMS Thread (Live)' : <>📋 Chart Review &amp; SMS Thread</>}
             </button>
+            {isLive && (
+              <button type="button" onClick={() => onOpenChart(patient.id)} className={btn}>
+                📋 Chart Review
+              </button>
+            )}
             {alert.secondaryActions?.map((a) => (
               <button key={a} type="button" onClick={() => mock(a)} className={btn}>{a}</button>
             ))}
@@ -120,6 +142,13 @@ export function TriageCard({
           </div>
         </div>
       </div>
+      {threadOpen && (
+        <SmsThreadModal
+          patient={patient}
+          phone={LIVE_PATIENT_PHONE}
+          onClose={() => setThreadOpen(false)}
+        />
+      )}
     </article>
   )
 }

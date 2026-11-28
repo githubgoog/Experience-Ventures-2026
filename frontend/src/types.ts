@@ -8,6 +8,7 @@ export interface Patient {
   language: string
   lastCheckIn: string
   temp: number | null
+  dob?: string
   status: Status
 }
 
@@ -32,6 +33,7 @@ export interface Alert {
   interpreterLanguage?: string
   primaryAction: { kind: PrimaryActionKind; label: string }
   acknowledged: boolean
+  secondaryActions?: string[]
 }
 
 export interface LiveUpdate {

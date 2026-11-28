@@ -106,3 +106,13 @@ function createLiveApi(): CompanionApi {
 }
 
 export const api: CompanionApi = USE_MOCK ? createMockApi() : createLiveApi()
+
+/** host:port of the live feed, for display only (empty in mock mode). */
+export const liveEndpoint: string = (() => {
+  if (USE_MOCK || !WS_URL) return ''
+  try {
+    return new URL(WS_URL).host
+  } catch {
+    return ''
+  }
+})()

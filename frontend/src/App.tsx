@@ -1,10 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './services/api'
 import type { Alert, ConnectionState, LiveUpdate, Patient } from './types'
-import { Header } from './components/Header'
+import { Header, type Tab } from './components/Header'
 import { MetricsStrip } from './components/MetricsStrip'
 import { TriageCard } from './components/TriageCard'
 import { CensusTable } from './components/CensusTable'
+
+function chime() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+    const ctx = new Ctx()
+    ;[880, 1174.66].forEach((f, i) => {
+      const o = ctx.createOscillator()
+      const g = ctx.createGain()
+      o.frequency.value = f
+      o.connect(g)
+      g.connect(ctx.destination)
+      const t = ctx.currentTime + i * 0.18
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5)
+      o.start(t)
+      o.stop(t + 0.55)
+    })
+  } catch {
+    /* audio blocked until the page has had a click */
+  }
+}
 
 const PRIORITY = { RED: 0, YELLOW: 1, AMBER: 2 } as const
 
@@ -16,6 +38,8 @@ export default function App() {
   const [newAlertIds, setNewAlertIds] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>('all')
+  const [lastRefresh, setLastRefresh] = useState(new Date())
   const toastTimer = useRef<number | undefined>(undefined)
 
   const showToast = useCallback((msg: string) => {
@@ -35,8 +59,10 @@ export default function App() {
       () => setFlashIds((s) => { const n = new Set(s); n.delete(u.patient.id); return n }),
       3000,
     )
+    setLastRefresh(new Date())
     const alert = u.alert
     if (alert) {
+      if (alert.status !== 'AMBER') chime()
       setAlerts((prev) => [...prev.filter((a) => a.id !== alert.id), alert])
       setNewAlertIds((s) => new Set(s).add(alert.id))
       window.setTimeout(
@@ -47,9 +73,14 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    api.getCensus().then(setCensus).catch((e) => setLoadError(String(e)))
-    api.getAlerts().then(setAlerts).catch((e) => setLoadError(String(e)))
-    return api.subscribe(applyUpdate, setConnection)
+    const load = () => {
+      api.getCensus().then((c) => { setCensus(c); setLoadError(null); setLastRefresh(new Date()) }).catch((e) => setLoadError(String(e)))
+      api.getAlerts().then(setAlerts).catch((e) => setLoadError(String(e)))
+    }
+    load()
+    const poll = api.mode === 'live' ? window.setInterval(load, 15000) : undefined
+    const unsub = api.subscribe(applyUpdate, setConnection)
+    return () => { window.clearInterval(poll); unsub() }
   }, [applyUpdate])
 
   const acknowledge = (id: string) => {
@@ -63,21 +94,21 @@ export default function App() {
   const byId = new Map(census.map((p) => [p.id, p]))
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <Header connection={connection} census={census} />
-      <main className="mx-auto max-w-[1600px] space-y-5 p-5">
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-900">
+      <Header connection={connection} census={census} tab={tab} onTab={setTab} lastRefresh={lastRefresh} autoRefresh={api.mode === 'live'} />
+      <main className="mx-auto max-w-[1600px] space-y-3 p-3">
         {loadError && (
-          <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-800">
+          <div className="border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
             Could not load data from the backend: {loadError}
           </div>
         )}
         <MetricsStrip census={census} />
 
-        <section aria-label="Active clinical triage queue" className="space-y-3">
-          <h2 className="text-sm font-bold tracking-wider text-slate-600 uppercase">
-            Active Clinical Triage Queue
+        <section aria-label="Active clinical triage queue" className="space-y-2">
+          <h2 className="border-b border-slate-300 pb-1 text-xs font-bold tracking-wider text-slate-600 uppercase">
+            Active Triage Worklist — High Priority (Action Required)
             <span className="ml-2 font-medium tracking-normal text-slate-400 normal-case">
-              Only patients requiring nurse action
+              Exception-only
             </span>
           </h2>
           {queue.map((a) => {
@@ -94,13 +125,16 @@ export default function App() {
             ) : null
           })}
           {queue.length === 0 && (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500">
+            <div className="border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">
               No patients currently require nurse action.
             </div>
           )}
         </section>
 
-        <CensusTable census={census} flashIds={flashIds} />
+        <CensusTable
+          census={census.filter((p) => tab === 'all' || (tab === 'active' ? p.status !== 'GREEN' : p.status === 'GREEN'))}
+          flashIds={flashIds}
+        />
 
         <footer className="pb-16 text-center text-xs font-semibold tracking-wide text-slate-500">
           PHIPA-Aware | Local Data Sovereignty | Mock Demo Data Only
@@ -111,13 +145,13 @@ export default function App() {
         <button
           type="button"
           onClick={() => api.simulateIncomingText?.()}
-          className="fixed right-4 bottom-4 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 shadow-lg hover:bg-slate-800"
+          className="fixed right-4 bottom-4 rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 shadow-lg hover:bg-slate-800"
         >
           Rehearsal (mock only): simulate Selam's text
         </button>
       )}
       {toast && (
-        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xl">
+        <div className="fixed bottom-16 left-1/2 -translate-x-1/2 rounded-sm bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xl">
           {toast}
         </div>
       )}

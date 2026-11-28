@@ -22,30 +22,30 @@ const P = (
 })
 
 const CS = 'C-Section'
-const SVD = 'Spontaneous Vaginal Delivery'
-const OASIS = 'OASIS 3rd Degree'
+const SVD = 'SVD'
+const OASIS = 'OASIS 3rd'
 
 // Selam starts GREEN (16 green / 1 yellow / 1 amber) and flips to YELLOW when the
 // live text arrives -> 15 green / 2 yellow / 1 amber.
 export const SEED_PATIENTS: Patient[] = [
-  P(1, 'Selam T.', CS, 4, 'Tigrinya', '08:30 AM Today', 36.8),
-  P(2, 'Maria G.', SVD, 2, 'Spanish', '10:14 AM Today', 36.9, 'YELLOW'),
+  { ...P(1, 'Selam T.', CS, 4, 'Tigrinya', 'Today 08:30 AM', 36.8), dob: '1996-04-12' },
+  P(2, 'Maria G.', SVD, 2, 'Spanish', 'Today 10:14 AM', 36.9, 'YELLOW'),
   P(3, 'Amina K.', SVD, 3, 'Somali', 'Yesterday 06:00 PM', null, 'AMBER'),
-  P(4, 'Jessica L.', CS, 7, 'English', '09:45 AM Today', 36.6),
-  P(5, 'Fatima K.', SVD, 2, 'Arabic', '09:02 AM Today', 36.7),
-  P(6, 'Sarah M.', OASIS, 4, 'English', '08:30 AM Today', 36.8),
-  P(7, 'Chloe D.', CS, 10, 'French', '10:01 AM Today', 36.5),
-  P(8, 'Priya S.', SVD, 14, 'English', '09:20 AM Today', 36.6),
-  P(9, 'Mei L.', CS, 2, 'Cantonese', '08:55 AM Today', 36.7),
-  P(10, 'Aisha B.', SVD, 7, 'Arabic', '09:38 AM Today', 36.8),
-  P(11, 'Emily R.', CS, 4, 'English', '10:14 AM Today', 36.7),
-  P(12, 'Nadia H.', OASIS, 7, 'Arabic', '08:47 AM Today', 36.6),
-  P(13, 'Grace O.', SVD, 10, 'English', '09:10 AM Today', 36.5),
-  P(14, 'Hana W.', CS, 14, 'Tigrinya', '08:30 AM Today', 36.7),
-  P(15, 'Sofia V.', SVD, 4, 'Spanish', '09:50 AM Today', 36.8),
-  P(16, 'Liza N.', CS, 7, 'Tagalog', '10:05 AM Today', 36.6),
-  P(17, 'Olivia P.', SVD, 10, 'French', '09:30 AM Today', 36.7),
-  P(18, 'Rachel C.', CS, 2, 'Cantonese', '08:40 AM Today', 36.9),
+  P(4, 'Jessica L.', CS, 7, 'English', 'Today 09:45 AM', 36.6),
+  P(5, 'Fatima K.', SVD, 2, 'Arabic', 'Today 09:02 AM', 36.7),
+  P(6, 'Sarah M.', OASIS, 4, 'English', 'Today 08:30 AM', 36.8),
+  P(7, 'Chloe D.', CS, 10, 'French', 'Today 10:01 AM', 36.5),
+  P(8, 'Priya S.', SVD, 14, 'English', 'Today 09:20 AM', 36.6),
+  P(9, 'Mei L.', CS, 2, 'Cantonese', 'Today 08:55 AM', 36.7),
+  P(10, 'Aisha B.', SVD, 7, 'Arabic', 'Today 09:38 AM', 36.8),
+  P(11, 'Emily R.', CS, 4, 'English', 'Today 10:14 AM', 36.7),
+  P(12, 'Nadia H.', OASIS, 7, 'Arabic', 'Today 08:47 AM', 36.6),
+  P(13, 'Grace O.', SVD, 10, 'English', 'Today 09:10 AM', 36.5),
+  P(14, 'Hana W.', CS, 14, 'Tigrinya', 'Today 08:30 AM', 36.7),
+  P(15, 'Sofia V.', SVD, 4, 'Spanish', 'Today 09:50 AM', 36.8),
+  P(16, 'Liza N.', CS, 7, 'Tagalog', 'Today 10:05 AM', 36.6),
+  P(17, 'Olivia P.', SVD, 10, 'French', 'Today 09:30 AM', 36.7),
+  P(18, 'Rachel C.', CS, 2, 'Cantonese', 'Today 08:40 AM', 36.9),
 ]
 
 export const SEED_ALERTS: Alert[] = [
@@ -54,7 +54,7 @@ export const SEED_ALERTS: Alert[] = [
     patientId: 'PT-1042',
     status: 'YELLOW',
     raisedAt: 1,
-    badges: ['Day 2 SVD', 'Language: Spanish'],
+    badges: ['POD: Day 2 (SVD)', 'Language: Spanish'],
     telemetry: ['BP: 142/92 reported'],
     summary: 'Reported BP 142/92 on home cuff.',
     interpreterLanguage: 'Spanish',
@@ -66,10 +66,11 @@ export const SEED_ALERTS: Alert[] = [
     patientId: 'PT-1043',
     status: 'AMBER',
     raisedAt: 0,
-    badges: ['Day 3 SVD', 'Language: Somali'],
+    badges: ['POD: Day 3 (SVD)', 'Language: Somali'],
     telemetry: ['Hour 8 no-response flag'],
-    summary: 'No response to scheduled check-in (non-clinical outreach).',
-    primaryAction: { kind: 'courtesy_call', label: 'Trigger Courtesy Call' },
+    summary: 'Check-in sent 08:00; nudge sent 12:00. No patient response after 8 hours.',
+    secondaryActions: ['Re-send SMS Prompt'],
+    primaryAction: { kind: 'courtesy_call', label: 'Trigger Courtesy Protocol Call' },
     acknowledged: false,
   },
 ]
@@ -87,11 +88,12 @@ export const SELAM_ESCALATION_ALERT: Alert = {
   patientId: 'PT-1041',
   status: 'YELLOW',
   raisedAt: 2,
-  badges: ['Day 4 C-Section', 'Language: Tigrinya', '⚠️ Masked Fever Risk'],
+  badges: ['POD: Day 4 (C-Section)', 'Language: Tigrinya'],
   telemetry: [
-    'Temp: 37.6°C (Analgesic Suppressed)',
-    'Pain: Worsening',
-    'Rigors: Shaking Chills',
+    'Recorded Temp: 37.6°C',
+    '⚠️ Flag: Antipyretic Masked Window (Acetaminophen 500mg QID)',
+    'Pain Score: 7/10 (Worsening)',
+    'Rigors: Shaking Chills Reported',
   ],
   sbar: {
     situation:
@@ -104,6 +106,6 @@ export const SELAM_ESCALATION_ALERT: Alert = {
       'Nurse telephone triage within 2 hours. Medical interpreter required (Tigrinya).',
   },
   interpreterLanguage: 'Tigrinya',
-  primaryAction: { kind: 'interpreter', label: 'Launch Tigrinya Interpreter' },
+  primaryAction: { kind: 'interpreter', label: 'Launch Tigrinya Phone Encounter' },
   acknowledged: false,
 }

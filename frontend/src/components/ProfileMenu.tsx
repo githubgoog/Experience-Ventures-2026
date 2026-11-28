@@ -49,17 +49,8 @@ export function ProfileMenu({
         setOpen(false)
       }
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setOpen(false)
-      setSettingsOpen(false)
-    }
     document.addEventListener('mousedown', onDocClick)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDocClick)
-      document.removeEventListener('keydown', onKey)
-    }
+    return () => document.removeEventListener('mousedown', onDocClick)
   }, [])
 
   return (
@@ -67,34 +58,31 @@ export function ProfileMenu({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`Clinician menu: ${profile.name}, ${prefs.dutyStatus}`}
-        className="flex items-center gap-2 rounded-ui border border-slate-600 bg-slate-800 px-2.5 py-1.5 text-sm text-white hover:bg-slate-700"
+        className="flex items-center gap-2 rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs shadow-xs transition hover:bg-slate-50"
       >
-        <span aria-hidden className={`h-2 w-2 rounded-full ${DUTY_DOT[prefs.dutyStatus]}`} />
-        <User className="h-4 w-4 text-slate-300" aria-hidden />
-        <span className="font-semibold">{profile.name}</span>
-        <span className="hidden text-slate-300 lg:inline">
+        <span className={`h-2 w-2 rounded-full ${DUTY_DOT[prefs.dutyStatus]}`} />
+        <User className="h-3.5 w-3.5 text-slate-600" />
+        <span className="font-bold text-slate-900">{profile.name}</span>
+        <span className="hidden text-slate-500 sm:inline">
           ({profile.credentials} • {profile.id})
         </span>
-        <ChevronDown className="h-4 w-4 text-slate-300" aria-hidden />
+        <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
       </button>
 
       {open && (
-        <div className="absolute right-0 z-40 mt-1 w-80 rounded-ui border border-line bg-surface text-sm text-ink shadow-[0_8px_24px_-8px_rgba(15,23,42,0.35)]">
+        <div className="absolute right-0 z-40 mt-1 w-80 border border-slate-300 bg-white text-xs shadow-lg">
           {/* Clinician Identity Header */}
           <div className="border-b border-slate-200 bg-slate-50 p-3">
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-900">
                 {profile.name}, {profile.credentials}
               </span>
-              <span className="rounded-ui border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-700">
+              <span className="rounded-sm border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
                 {profile.id}
               </span>
             </div>
-            <div className="mt-0.5 text-xs text-slate-600">{profile.role}</div>
-            <div className="mt-1 flex items-center justify-between text-xs text-muted">
+            <div className="mt-0.5 text-[11px] text-slate-600">{profile.role}</div>
+            <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
               <span>{profile.licenseNo}</span>
               <span>{profile.shift}</span>
             </div>
@@ -102,7 +90,7 @@ export function ProfileMenu({
 
           {/* Duty Status Selector */}
           <div className="border-b border-slate-200 p-2.5">
-            <div className="mb-1.5 text-xs font-bold tracking-wider text-muted uppercase">
+            <div className="mb-1.5 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
               Duty Status
             </div>
             <div className="grid grid-cols-3 gap-1">
@@ -114,7 +102,7 @@ export function ProfileMenu({
                     onClick={() =>
                       onChangePrefs({ ...prefs, dutyStatus: status })
                     }
-                    className={`rounded-ui border px-1.5 py-1 text-xs font-semibold ${
+                    className={`rounded-sm border px-1.5 py-1 text-[10px] font-semibold ${
                       prefs.dutyStatus === status
                         ? 'border-blue-700 bg-blue-50 text-blue-900'
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
@@ -132,7 +120,7 @@ export function ProfileMenu({
 
           {/* Switch Active Role */}
           <div className="border-b border-slate-200 p-2.5">
-            <div className="mb-1.5 text-xs font-bold tracking-wider text-muted uppercase">
+            <div className="mb-1.5 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
               Switch Clinician (Demo)
             </div>
             <div className="space-y-1">
@@ -144,7 +132,7 @@ export function ProfileMenu({
                     onChangeProfile(p)
                     setOpen(false)
                   }}
-                  className={`flex w-full items-center justify-between rounded-ui px-2 py-1 text-left ${
+                  className={`flex w-full items-center justify-between rounded-sm px-2 py-1 text-left ${
                     p.id === profile.id
                       ? 'bg-blue-50 font-semibold text-blue-900'
                       : 'text-slate-700 hover:bg-slate-50'
@@ -153,7 +141,7 @@ export function ProfileMenu({
                   <span>
                     {p.name} ({p.credentials})
                   </span>
-                  <span className="font-mono text-xs text-muted">
+                  <span className="font-mono text-[10px] text-slate-500">
                     {p.id}
                   </span>
                 </button>
@@ -169,9 +157,9 @@ export function ProfileMenu({
                 setSettingsOpen(true)
                 setOpen(false)
               }}
-              className="flex w-full items-center gap-2 rounded-ui px-2.5 py-1.5 text-left text-slate-700 hover:bg-slate-100"
+              className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-slate-700 hover:bg-slate-100"
             >
-              <Settings className="h-3.5 w-3.5 text-muted" />
+              <Settings className="h-3.5 w-3.5 text-slate-500" />
               Profile &amp; Workstation Preferences
             </button>
             <button
@@ -180,9 +168,9 @@ export function ProfileMenu({
                 setOpen(false)
                 onLock()
               }}
-              className="flex w-full items-center gap-2 rounded-ui px-2.5 py-1.5 text-left text-slate-700 hover:bg-slate-100"
+              className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-left text-slate-700 hover:bg-slate-100"
             >
-              <Lock className="h-3.5 w-3.5 text-muted" />
+              <Lock className="h-3.5 w-3.5 text-slate-500" />
               Lock Workstation
             </button>
             <button
@@ -191,7 +179,7 @@ export function ProfileMenu({
                 setOpen(false)
                 onLogout()
               }}
-              className="flex w-full items-center gap-2 rounded-ui px-2.5 py-1.5 text-left font-semibold text-red-700 hover:bg-red-50"
+              className="flex w-full items-center gap-2 rounded-sm px-2.5 py-1.5 text-left font-semibold text-red-700 hover:bg-red-50"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sign Out
@@ -203,27 +191,22 @@ export function ProfileMenu({
       {/* Profile & Security Preferences Modal */}
       {settingsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Clinician profile and workstation settings"
-            className="w-full max-w-md rounded-ui border border-line bg-surface text-ink shadow-[0_8px_24px_-8px_rgba(15,23,42,0.35)]"
-          >
+          <div className="w-full max-w-md border border-slate-300 bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-300 bg-slate-100 px-4 py-2.5">
-              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-slate-700 uppercase">
                 <Shield className="h-4 w-4 text-blue-700" />
                 Clinician Profile &amp; Workstation Settings
               </div>
               <button
                 type="button"
                 onClick={() => setSettingsOpen(false)}
-                className="rounded-ui border border-slate-300 bg-white px-2 py-0.5 text-sm font-medium text-ink-2 hover:bg-slate-50"
+                className="rounded-sm border border-slate-300 bg-white px-2 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
               >
                 Close
               </button>
             </div>
 
-            <div className="space-y-3 p-4 text-sm">
+            <div className="space-y-4 p-4 text-xs">
               <div className="border border-slate-200 bg-slate-50 p-3">
                 <div className="font-bold text-slate-900">
                   {profile.name}, {profile.credentials}
@@ -231,14 +214,14 @@ export function ProfileMenu({
                 <div className="mt-0.5 text-slate-600">
                   {profile.role} • {profile.department}
                 </div>
-                <div className="mt-1 font-mono text-xs text-muted">
+                <div className="mt-1 font-mono text-[11px] text-slate-500">
                   {profile.id} • {profile.licenseNo} • {profile.extension}
                 </div>
               </div>
 
               <label className="flex items-center justify-between border border-slate-200 p-2.5">
                 <span className="flex items-center gap-2 font-semibold text-slate-800">
-                  <Bell className="h-3.5 w-3.5 text-muted" />
+                  <Bell className="h-3.5 w-3.5 text-slate-500" />
                   Audio Triage Alert Chime
                 </span>
                 <input
@@ -253,7 +236,7 @@ export function ProfileMenu({
 
               <div className="flex items-center justify-between border border-slate-200 p-2.5">
                 <span className="flex items-center gap-2 font-semibold text-slate-800">
-                  <Clock className="h-3.5 w-3.5 text-muted" />
+                  <Clock className="h-3.5 w-3.5 text-slate-500" />
                   Workstation Auto-Lock
                 </span>
                 <select
@@ -264,7 +247,7 @@ export function ProfileMenu({
                       autoLockMinutes: Number(e.target.value) as 5 | 15 | 30,
                     })
                   }
-                  className="rounded-ui border border-slate-300 bg-white px-2 py-1 text-sm"
+                  className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs"
                 >
                   <option value={5}>5 minutes</option>
                   <option value={15}>15 minutes (Standard)</option>
@@ -285,7 +268,7 @@ export function ProfileMenu({
                         .value as ProfilePreferences['interpreterNetwork'],
                     })
                   }
-                  className="rounded-ui border border-slate-300 bg-white px-2 py-1 text-sm"
+                  className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs"
                 >
                   <option value="WRHN Lingotec">WRHN Lingotec</option>
                   <option value="Hospital Phone Pool">
@@ -299,7 +282,7 @@ export function ProfileMenu({
               <button
                 type="button"
                 onClick={() => setSettingsOpen(false)}
-                className="rounded-ui bg-blue-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-blue-800"
+                className="rounded-sm bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-800"
               >
                 Save Preferences
               </button>

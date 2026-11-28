@@ -360,7 +360,7 @@ export function NursePhone({ patient, seedMessages, livePhone, onSent }: Props) 
         </div>
       </div>
       {!livePhone && (
-        <p className="text-center text-xs text-muted">Demo patient, messages are not sent</p>
+        <p className="text-center text-xs text-slate-600">Demo patient, messages are not sent</p>
       )}
     </div>
   )

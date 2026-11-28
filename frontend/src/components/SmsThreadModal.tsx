@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { X } from 'lucide-react'
 import type { Patient } from '../types'
 import { getPhoneSeed } from '../data/threads'
 import { NursePhone } from './NursePhone'
@@ -50,7 +49,7 @@ export function SmsThreadModal({ patient, phone, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/40 p-4"
       onClick={onClose}
     >
       <div
@@ -61,18 +60,23 @@ export function SmsThreadModal({ patient, phone, onClose }: Props) {
         className="flex flex-col items-center gap-3"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex w-[340px] items-center justify-between gap-3 text-white">
-          <div className="min-w-0 leading-tight">
-            <div className="truncate text-sm font-semibold">{patient.name}</div>
-            <div className="font-mono text-xs text-slate-200">{phone}</div>
+        <div className="flex w-[340px] items-center justify-between gap-3 border border-slate-300 bg-slate-50 px-4 py-2">
+          <div className="min-w-0">
+            <div className="truncate text-sm font-bold">
+              SMS Thread — {patient.name}
+              <span className="ml-2 rounded-sm bg-red-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white">
+                LIVE
+              </span>
+            </div>
+            <div className="font-mono text-[11px] text-slate-500">{phone}</div>
           </div>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-ui border border-white/40 bg-white/10 px-2.5 py-1.5 text-sm font-medium hover:bg-white/20 focus-visible:outline-white"
+            className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
-            <X className="h-4 w-4" aria-hidden /> Close
+            Close
           </button>
         </div>
         <NursePhone patient={patient} seedMessages={seed} livePhone={phone} />

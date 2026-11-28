@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './services/api'
-import type { Alert, ConnectionState, LiveUpdate, Patient, PhoneMessage, Status } from './types'
+import type { Alert, LiveUpdate, Patient, PhoneMessage, Status } from './types'
 import {
   CLINICIAN_PROFILES,
   DEFAULT_PREFS,
   type ClinicianProfile,
   type ProfilePreferences,
 } from './data/auth'
-import { Header, type Tab } from './components/Header'
+import type { Tab } from './components/Header'
 import { LoginScreen } from './components/LoginScreen'
 import { ProfileMenu } from './components/ProfileMenu'
 import { MetricsStrip } from './components/MetricsStrip'
 import { TriageCard } from './components/TriageCard'
 import { PatientDetail } from './components/PatientDetail'
 import { CensusTable } from './components/CensusTable'
-import { BTN } from './ui/status'
 
 function chime() {
   try {
@@ -47,9 +46,6 @@ export default function App() {
   const [newAlertIds, setNewAlertIds] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<{ msg: string; tone?: 'dark' | 'green' } | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
-  // UI-only: show skeletons until the first load settles, and surface feed status in the header.
-  const [loaded, setLoaded] = useState(false)
-  const [connection, setConnection] = useState<ConnectionState | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Mock rehearsal messages pushed into a patient's SMS thread (keyed by patient id).
   const [simThreads, setSimThreads] = useState<Record<string, PhoneMessage[]>>({})
@@ -117,11 +113,11 @@ export default function App() {
   useEffect(() => {
     const load = () => {
       api.getCensus().then((c) => { setCensus(c); setLoadError(null) }).catch((e) => setLoadError(String(e)))
-      api.getAlerts().then(setAlerts).catch((e) => setLoadError(String(e))).finally(() => setLoaded(true))
+      api.getAlerts().then(setAlerts).catch((e) => setLoadError(String(e)))
     }
     load()
     const poll = api.mode === 'live' ? window.setInterval(load, 15000) : undefined
-    const unsub = api.subscribe(applyUpdate, setConnection)
+    const unsub = api.subscribe(applyUpdate, () => {})
     return () => { window.clearInterval(poll); unsub() }
   }, [applyUpdate])
 
@@ -217,8 +213,11 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas font-sans text-ink">
-      <Header connection={connection}>
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-900">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 p-3 pb-0">
+        <div className="min-w-0 flex-1">
+          <MetricsStrip census={census} tab={tab} onTab={(t) => { setTab(t); setSelectedId(null) }} />
+        </div>
         <ProfileMenu
           profile={profile}
           prefs={prefs}
@@ -227,9 +226,6 @@ export default function App() {
           onLock={handleLock}
           onLogout={handleLogout}
         />
-      </Header>
-      <div className="mx-auto max-w-[1600px] px-3 pt-3">
-        <MetricsStrip census={census} tab={tab} onTab={(t) => { setTab(t); setSelectedId(null) }} />
       </div>
       <main className="mx-auto max-w-[1600px] space-y-3 p-3">
         {selectedId && byId.get(selectedId) ? (
@@ -246,29 +242,18 @@ export default function App() {
         ) : (
           <>
         {loadError && (
-          <div role="alert" className="rounded-ui border border-crit-line bg-crit-tint px-3 py-2 text-sm text-crit-fg">
-            <b className="font-semibold">Could not load data from the backend.</b>{' '}
-            {api.mode === 'live' ? 'Retrying automatically every 15 seconds.' : ''}{' '}
-            <span className="text-xs opacity-80">({loadError})</span>
+          <div className="border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+            Could not load data from the backend: {loadError}
           </div>
         )}
 
         <section aria-label="Active clinical triage queue" className="space-y-2">
-          <div className="flex items-baseline gap-3">
-            <h2 className="text-base font-semibold text-ink">
-              Action required <span className="tabular text-muted">({queue.filter((a) => !a.acknowledged).length})</span>
-            </h2>
-            <span className="text-sm text-muted">Exceptions only, most urgent first</span>
-          </div>
-          {!loaded &&
-            queue.length === 0 &&
-            [0, 1].map((i) => (
-              <div key={i} aria-hidden className="h-36 animate-skeleton rounded-ui border border-line bg-surface p-3">
-                <div className="h-4 w-1/3 rounded-ui bg-slate-200" />
-                <div className="mt-4 h-3 w-2/3 rounded-ui bg-slate-200" />
-                <div className="mt-2 h-3 w-1/2 rounded-ui bg-slate-200" />
-              </div>
-            ))}
+          <h2 className="border-b border-slate-300 pb-1 text-xs font-bold tracking-wider text-slate-600 uppercase">
+            Active Triage Worklist — High Priority (Action Required)
+            <span className="ml-2 font-medium tracking-normal text-slate-400 normal-case">
+              Exception-only
+            </span>
+          </h2>
           {queue.map((a) => {
             const p = byId.get(a.patientId)
             return p ? (
@@ -283,9 +268,9 @@ export default function App() {
               />
             ) : null
           })}
-          {loaded && queue.length === 0 && (
-            <div className="rounded-ui border border-dashed border-line bg-surface p-4 text-center text-sm text-muted">
-              No patients currently require nurse action. New alerts appear here automatically.
+          {queue.length === 0 && (
+            <div className="border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">
+              No patients currently require nurse action.
             </div>
           )}
         </section>
@@ -299,43 +284,37 @@ export default function App() {
           onTab={setTab}
           flashIds={flashIds}
           onSelect={setSelectedId}
-          loading={!loaded}
         />
           </>
         )}
 
-        <footer className="pt-2 pb-16 text-center text-xs font-medium tracking-wide text-muted">
+        <footer className="pb-16 text-center text-xs font-semibold tracking-wide text-slate-500">
           PHIPA-Aware | Local Data Sovereignty | Mock Demo Data Only
         </footer>
       </main>
 
       {api.mode === 'mock' && api.simulateIncomingText && (
-        <div
-          role="group"
-          aria-label="Demo rehearsal controls"
-          className="fixed right-4 bottom-4 z-30 flex flex-wrap items-center gap-2 rounded-ui border border-line bg-surface/95 p-1.5 shadow-[0_4px_16px_-4px_rgba(15,23,42,0.25)]"
-        >
-          <span className="px-1.5 text-xs font-semibold tracking-wide text-muted uppercase">Demo</span>
+        <div className="fixed right-4 bottom-4 z-30 flex flex-wrap items-center gap-2">
           {api.simulateFaqDeflection && (
             <button
               type="button"
               onClick={() => api.simulateFaqDeflection?.()}
-              className={BTN.secondary}
+              className="rounded-sm border border-emerald-700 bg-emerald-900 px-3 py-2 text-xs font-semibold text-emerald-100 shadow-lg hover:bg-emerald-800"
             >
-              1. Simulate FAQ
+              1. Simulate FAQ (&quot;Can I shower?&quot;)
             </button>
           )}
           <button
             type="button"
             onClick={() => api.simulateIncomingText?.()}
-            className={BTN.secondary}
+            className="rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 shadow-lg hover:bg-slate-800"
           >
             2. Simulate Selam&apos;s Masked Fever Text
           </button>
           <button
             type="button"
             onClick={resetSimulation}
-            className={BTN.ghost}
+            className="rounded-sm border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-lg hover:bg-slate-100"
           >
             Reset
           </button>
@@ -343,10 +322,9 @@ export default function App() {
       )}
       {toast && (
         <div
-          role="status"
-          className={`fixed bottom-16 left-4 z-40 rounded-ui px-4 py-2 text-sm font-medium shadow-[0_4px_16px_-4px_rgba(15,23,42,0.35)] sm:bottom-4 ${
+          className={`fixed bottom-16 left-4 z-40 rounded-sm px-4 py-2 text-xs font-semibold shadow-xl sm:bottom-4 ${
             toast.tone === 'green'
-              ? 'border border-stable-line bg-stable-tint text-stable-fg'
+              ? 'border border-emerald-400 bg-emerald-50 text-emerald-900'
               : 'bg-slate-900 text-white'
           }`}
         >

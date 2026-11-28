@@ -219,13 +219,13 @@ export function PatientDetail({
         </span>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[380px_1fr]">
+      <div className="grid items-start gap-3 lg:grid-cols-[380px_minmax(0,1fr)_340px]">
         {/* LEFT COLUMN: Permanent Call Menu above Text Phone */}
         <div className="space-y-3">
           {/* Permanent Call Menu (pushes text menu down) */}
           <section
             aria-label="Voice encounter and call schedule"
-            className="border border-slate-300 bg-white shadow-sm"
+            className="w-full border border-slate-300 bg-white shadow-sm"
           >
             <div className="flex items-center justify-between border-b border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-bold tracking-wider text-slate-700 uppercase">
               <span className="flex items-center gap-1.5">
@@ -266,8 +266,8 @@ export function PatientDetail({
                 </button>
               </div>
             ) : (
-              <div className="space-y-2.5 p-3 text-xs">
-                <div className="flex items-center justify-between border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono">
+              <div className="space-y-3 p-3.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 border border-slate-200 bg-slate-50 px-3 py-2 font-mono">
                   {callPhase === 'dialing' ? (
                     <span className="flex items-center gap-1.5 font-semibold text-amber-800">
                       <span className="h-2 w-2 animate-ping rounded-full bg-amber-500" />
@@ -286,7 +286,7 @@ export function PatientDetail({
                   <button
                     type="button"
                     onClick={() => setInterpreterOn((v) => !v)}
-                    className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[10px] font-bold ${
+                    className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[10px] font-bold ${
                       interpreterOn
                         ? 'border-indigo-300 bg-indigo-50 text-indigo-900'
                         : 'border-slate-300 bg-white text-slate-600'
@@ -298,17 +298,26 @@ export function PatientDetail({
                 </div>
 
                 {keypadOpen && (
-                  <div className="border border-slate-200 bg-slate-50 p-2">
-                    <div className="mb-1.5 h-5 border border-slate-200 bg-white px-2 font-mono text-[11px] leading-5 text-slate-800">
-                      {dtmf || 'Enter digits...'}
+                  <div className="border border-slate-200 bg-slate-50 p-3">
+                    <div className="mb-2 flex items-center justify-between gap-2 border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-800">
+                      <span className="truncate">{dtmf || 'Enter digits...'}</span>
+                      {dtmf && (
+                        <button
+                          type="button"
+                          onClick={() => setDtmf('')}
+                          className="text-[10px] font-semibold text-slate-500 hover:text-slate-800"
+                        >
+                          Clear
+                        </button>
+                      )}
                     </div>
-                    <div className="grid grid-cols-6 gap-1">
+                    <div className="grid grid-cols-3 gap-1.5">
                       {KEYPAD.map((k) => (
                         <button
                           key={k}
                           type="button"
                           onClick={() => setDtmf((d) => (d + k).slice(-16))}
-                          className="rounded-sm border border-slate-300 bg-white py-1 font-mono text-[11px] font-bold hover:bg-slate-100"
+                          className="rounded-sm border border-slate-300 bg-white py-2 font-mono text-sm font-bold text-slate-800 hover:bg-slate-100 active:bg-slate-200"
                         >
                           {k}
                         </button>
@@ -317,20 +326,20 @@ export function PatientDetail({
                   </div>
                 )}
 
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-4 gap-2">
                   <button
                     type="button"
                     onClick={() => setMuted((v) => !v)}
-                    className={`flex flex-col items-center gap-0.5 rounded-sm border py-1.5 text-[10px] font-semibold ${
+                    className={`flex flex-col items-center gap-1 rounded-sm border py-2 text-[11px] font-semibold ${
                       muted
                         ? 'border-red-300 bg-red-50 text-red-700'
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     {muted ? (
-                      <MicOff className="h-3.5 w-3.5" />
+                      <MicOff className="h-4 w-4" />
                     ) : (
-                      <Mic className="h-3.5 w-3.5" />
+                      <Mic className="h-4 w-4" />
                     )}
                     {muted ? 'Muted' : 'Mute'}
                   </button>
@@ -338,16 +347,16 @@ export function PatientDetail({
                   <button
                     type="button"
                     onClick={() => setOnHold((v) => !v)}
-                    className={`flex flex-col items-center gap-0.5 rounded-sm border py-1.5 text-[10px] font-semibold ${
+                    className={`flex flex-col items-center gap-1 rounded-sm border py-2 text-[11px] font-semibold ${
                       onHold
                         ? 'border-amber-400 bg-amber-50 text-amber-800'
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     {onHold ? (
-                      <Play className="h-3.5 w-3.5" />
+                      <Play className="h-4 w-4" />
                     ) : (
-                      <Pause className="h-3.5 w-3.5" />
+                      <Pause className="h-4 w-4" />
                     )}
                     {onHold ? 'Resume' : 'Hold'}
                   </button>
@@ -355,16 +364,16 @@ export function PatientDetail({
                   <button
                     type="button"
                     onClick={() => setSpeaker((v) => !v)}
-                    className={`flex flex-col items-center gap-0.5 rounded-sm border py-1.5 text-[10px] font-semibold ${
+                    className={`flex flex-col items-center gap-1 rounded-sm border py-2 text-[11px] font-semibold ${
                       speaker
                         ? 'border-blue-300 bg-blue-50 text-blue-800'
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     {speaker ? (
-                      <Volume2 className="h-3.5 w-3.5" />
+                      <Volume2 className="h-4 w-4" />
                     ) : (
-                      <VolumeX className="h-3.5 w-3.5" />
+                      <VolumeX className="h-4 w-4" />
                     )}
                     Speaker
                   </button>
@@ -372,13 +381,13 @@ export function PatientDetail({
                   <button
                     type="button"
                     onClick={() => setKeypadOpen((v) => !v)}
-                    className={`flex flex-col items-center gap-0.5 rounded-sm border py-1.5 text-[10px] font-semibold ${
+                    className={`flex flex-col items-center gap-1 rounded-sm border py-2 text-[11px] font-semibold ${
                       keypadOpen
                         ? 'border-blue-300 bg-blue-50 text-blue-800'
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <Grid3X3 className="h-3.5 w-3.5" />
+                    <Grid3X3 className="h-4 w-4" />
                     Keypad
                   </button>
                 </div>
@@ -386,10 +395,10 @@ export function PatientDetail({
                 <button
                   type="button"
                   onClick={hangUp}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-sm bg-red-600 py-1.5 text-xs font-bold text-white hover:bg-red-700"
+                  className="flex w-full items-center justify-center gap-2 rounded-sm bg-red-600 py-2 text-xs font-bold text-white shadow-xs hover:bg-red-700"
                 >
-                  <PhoneOff className="h-3.5 w-3.5" />
-                  Hang Up
+                  <PhoneOff className="h-4 w-4" />
+                  Hang Up / End Call
                 </button>
               </div>
             )}
@@ -495,12 +504,11 @@ export function PatientDetail({
           </section>
         </div>
 
-        {/* RIGHT COLUMN: Clinical Summary Document + Patient Record Q&A Chatbot */}
-        <div className="space-y-3">
-          <section
-            aria-label="Clinical summary document"
-            className="border border-slate-300 bg-white shadow-sm"
-          >
+        {/* MIDDLE COLUMN: Clinical Summary Document */}
+        <section
+          aria-label="Clinical summary document"
+          className="border border-slate-300 bg-white shadow-sm"
+        >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 bg-slate-100 px-4 py-2">
               <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-slate-700 uppercase">
                 <FileText className="h-4 w-4 text-blue-700" />
@@ -614,22 +622,22 @@ export function PatientDetail({
             </div>
           </section>
 
-          {/* Patient Record Q&A Chatbot */}
+          {/* RIGHT COLUMN: Patient Record Q&A Chatbot */}
           <section
             aria-label="Patient record assistant"
-            className="border border-slate-300 bg-white shadow-sm"
+            className="flex h-[720px] flex-col border border-slate-300 bg-white shadow-sm"
           >
-            <div className="flex items-center justify-between border-b border-slate-300 bg-slate-100 px-4 py-2">
-              <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-slate-700 uppercase">
+            <div className="flex items-center justify-between border-b border-slate-300 bg-slate-100 px-3 py-2">
+              <div className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-700 uppercase">
                 <MessageSquareText className="h-4 w-4 text-blue-700" />
-                Ask About {patient.name}&apos;s Record
+                Record Q&amp;A
               </div>
               <span className="text-[10px] font-semibold text-slate-500">
-                Record Q&amp;A (Non-Diagnostic)
+                Non-Diagnostic
               </span>
             </div>
 
-            <div className="space-y-2.5 p-4 text-xs">
+            <div className="flex flex-1 flex-col space-y-2.5 overflow-hidden p-3 text-xs">
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_QUESTIONS.map((q) => (
                   <button
@@ -643,7 +651,7 @@ export function PatientDetail({
                 ))}
               </div>
 
-              <div className="max-h-52 space-y-2 overflow-y-auto border border-slate-200 bg-slate-50 p-3">
+              <div className="flex-1 space-y-2 overflow-y-auto border border-slate-200 bg-slate-50 p-3">
                 {qaMessages.map((m, i) => (
                   <div
                     key={i}
@@ -652,7 +660,7 @@ export function PatientDetail({
                     }`}
                   >
                     <div
-                      className={`max-w-[85%] rounded-sm px-3 py-1.5 ${
+                      className={`max-w-[90%] rounded-sm px-3 py-1.5 ${
                         m.from === 'nurse'
                           ? 'bg-blue-700 font-medium text-white'
                           : 'border border-slate-200 bg-white text-slate-800'
@@ -670,19 +678,19 @@ export function PatientDetail({
                   e.preventDefault()
                   askQuestion(qaDraft)
                 }}
-                className="flex gap-2"
+                className="flex gap-1.5"
               >
                 <input
                   type="text"
                   value={qaDraft}
                   onChange={(e) => setQaDraft(e.target.value)}
-                  placeholder={`Ask a question about ${patient.name} (e.g. temperature, meds, language)...`}
-                  className="flex-1 rounded-sm border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                  placeholder={`Ask about ${patient.name}...`}
+                  className="min-w-0 flex-1 rounded-sm border border-slate-300 bg-white px-2.5 py-2 text-xs focus:border-blue-600 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={!qaDraft.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-sm bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 disabled:bg-slate-300"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:bg-slate-300"
                 >
                   <Send className="h-3.5 w-3.5" />
                   Ask
@@ -690,7 +698,6 @@ export function PatientDetail({
               </form>
             </div>
           </section>
-        </div>
       </div>
     </div>
   )

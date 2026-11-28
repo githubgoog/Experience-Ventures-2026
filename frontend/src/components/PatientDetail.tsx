@@ -463,16 +463,16 @@ export function PatientDetail({
                     <div
                       key={i}
                       className={`flex flex-col ${
-                        isPatient ? 'items-end' : 'items-start'
+                        isNurse ? 'items-end' : 'items-start'
                       }`}
                     >
                       <div
-                        className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-[12px] leading-snug ${
-                          isPatient
-                            ? patientBubbleClass
-                            : isNurse
-                              ? 'bg-blue-700 text-white'
-                              : 'border border-indigo-300 bg-indigo-50 text-indigo-950'
+                        className={`max-w-[85%] px-3 py-1.5 text-[12px] leading-snug ${
+                          isNurse
+                            ? 'rounded-2xl rounded-br-sm bg-blue-700 text-white'
+                            : isPatient
+                              ? `rounded-2xl rounded-bl-sm ${patientBubbleClass}`
+                              : 'rounded-sm border border-indigo-300 bg-indigo-50 text-indigo-950'
                         }`}
                       >
                         {m.native && (
@@ -652,21 +652,8 @@ export function PatientDetail({
               </span>
             </div>
 
-            <div className="flex flex-1 flex-col space-y-2.5 overflow-hidden p-3 text-xs">
-              <div className="flex flex-wrap gap-1.5">
-                {QUICK_QUESTIONS.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => askQuestion(q)}
-                    className="rounded-sm border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-800 hover:bg-blue-100"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex-1 space-y-2 overflow-y-auto border border-slate-200 bg-white p-3">
+            <div className="flex flex-1 flex-col space-y-2.5 overflow-hidden bg-[#FDF9EE] p-3 text-xs">
+              <div className="flex-1 space-y-2 overflow-y-auto border border-amber-200 bg-[#FAF4E4] p-3 shadow-inner">
                 {qaMessages.map((m, i) => (
                   <div
                     key={i}
@@ -675,10 +662,10 @@ export function PatientDetail({
                     }`}
                   >
                     <div
-                      className={`max-w-[90%] rounded-sm px-3 py-2 ${
+                      className={`max-w-[90%] px-3 py-2 ${
                         m.from === 'nurse'
-                          ? 'bg-blue-700 font-medium text-white'
-                          : 'border border-indigo-300 bg-indigo-50 text-indigo-950'
+                          ? 'rounded-2xl rounded-br-sm bg-blue-700 font-medium text-white'
+                          : 'rounded-none border border-indigo-300 bg-indigo-50 text-indigo-950 shadow-xs'
                       }`}
                     >
                       {m.from === 'bot' && (
@@ -693,6 +680,19 @@ export function PatientDetail({
                 <div ref={qaBottomRef} />
               </div>
 
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_QUESTIONS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => askQuestion(q)}
+                    className="rounded-sm border border-amber-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-amber-50"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
@@ -705,7 +705,7 @@ export function PatientDetail({
                   value={qaDraft}
                   onChange={(e) => setQaDraft(e.target.value)}
                   placeholder={`Ask about ${patient.name}...`}
-                  className="min-w-0 flex-1 rounded-sm border border-slate-300 bg-white px-2.5 py-2 text-xs focus:border-blue-600 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-sm border border-amber-300 bg-white px-2.5 py-2 text-xs focus:border-blue-600 focus:outline-none"
                 />
                 <button
                   type="submit"

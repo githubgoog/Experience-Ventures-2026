@@ -469,7 +469,7 @@ export function PatientDetail({
 
               <form
                 onSubmit={handleSendSms}
-                className="flex items-center gap-1.5 border-t border-slate-200 bg-slate-50 p-2"
+                className="flex items-center gap-2 border-t-2 border-slate-300 bg-slate-100 p-2.5"
               >
                 <input
                   type="text"
@@ -477,18 +477,18 @@ export function PatientDetail({
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder={
                     senderMode === 'system'
-                      ? `Message ${patient.name}...`
+                      ? `Type SMS to ${patient.name}...`
                       : `Reply as ${patient.name}...`
                   }
-                  className="flex-1 rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border-2 border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-700 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={!draft.trim()}
-                  aria-label="Send message"
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-700 text-white transition hover:bg-blue-800 disabled:bg-slate-300"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800 active:scale-95 disabled:bg-slate-300 disabled:text-slate-500"
                 >
-                  <Send className="h-3.5 w-3.5" />
+                  <Send className="h-4 w-4" />
+                  Send
                 </button>
               </form>
             </div>

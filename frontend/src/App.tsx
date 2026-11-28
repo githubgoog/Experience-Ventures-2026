@@ -10,6 +10,7 @@ import {
 import type { Tab } from './components/Header'
 import { LoginScreen } from './components/LoginScreen'
 import { ProfileMenu } from './components/ProfileMenu'
+import { CallModal } from './components/CallModal'
 import { MetricsStrip } from './components/MetricsStrip'
 import { TriageCard } from './components/TriageCard'
 import { PatientDetail } from './components/PatientDetail'
@@ -58,6 +59,10 @@ export default function App() {
   })
   const [lockedProfile, setLockedProfile] = useState<ClinicianProfile | null>(null)
   const [prefs, setPrefs] = useState<ProfilePreferences>(DEFAULT_PREFS)
+  const [activeCall, setActiveCall] = useState<{
+    patient: Patient
+    withInterpreter: boolean
+  } | null>(null)
   const chimeRef = useRef(prefs.chimeEnabled)
   chimeRef.current = prefs.chimeEnabled
   const toastTimer = useRef<number | undefined>(undefined)
@@ -161,6 +166,12 @@ export default function App() {
           <PatientDetail
             patient={byId.get(selectedId)!}
             clinicianLabel={`${profile.name}, ${profile.credentials}`}
+            onCall={(p) =>
+              setActiveCall({
+                patient: p,
+                withInterpreter: p.language !== 'English',
+              })
+            }
             onBack={() => setSelectedId(null)}
           />
         ) : (
@@ -187,6 +198,10 @@ export default function App() {
                 patient={p}
                 isNew={newAlertIds.has(a.id)}
                 onAcknowledge={acknowledge}
+                onCall={(pat, withInterpreter) =>
+                  setActiveCall({ patient: pat, withInterpreter })
+                }
+                onOpenChart={setSelectedId}
                 onAction={showToast}
               />
             ) : null
@@ -224,6 +239,19 @@ export default function App() {
         >
           Rehearsal (mock only): simulate Selam's text
         </button>
+      )}
+      {activeCall && (
+        <CallModal
+          patient={activeCall.patient}
+          interpreterNetwork={prefs.interpreterNetwork}
+          withInterpreter={activeCall.withInterpreter}
+          onClose={(secs) => {
+            const m = Math.floor(secs / 60).toString().padStart(2, '0')
+            const s = (secs % 60).toString().padStart(2, '0')
+            showToast(`Voice encounter ended — ${activeCall.patient.name} (${m}:${s})`)
+            setActiveCall(null)
+          }}
+        />
       )}
       {toast && (
         <div className="fixed bottom-16 left-1/2 -translate-x-1/2 rounded-sm bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xl">

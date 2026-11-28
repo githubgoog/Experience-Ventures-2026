@@ -14,10 +14,20 @@ interface Props {
   patient: Patient
   isNew: boolean
   onAcknowledge: (id: string) => void
+  onCall: (patient: Patient, withInterpreter: boolean) => void
+  onOpenChart: (patientId: string) => void
   onAction: (message: string) => void
 }
 
-export function TriageCard({ alert, patient, isNew, onAcknowledge, onAction }: Props) {
+export function TriageCard({
+  alert,
+  patient,
+  isNew,
+  onAcknowledge,
+  onCall,
+  onOpenChart,
+  onAction,
+}: Props) {
   const t = TOP[alert.status]
   const pod = alert.badges.find((b) => b.startsWith('POD')) ?? `POD: Day ${patient.postpartumDay}`
   const mock = (label: string) => onAction(`${label} — ${patient.name} (mock action)`)
@@ -68,7 +78,13 @@ export function TriageCard({ alert, patient, isNew, onAcknowledge, onAction }: P
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => mock(alert.primaryAction.label)}
+              onClick={() =>
+                onCall(
+                  patient,
+                  alert.primaryAction.kind === 'interpreter' ||
+                    !!alert.interpreterLanguage,
+                )
+              }
               className="rounded-sm bg-blue-700 px-3 py-1 text-xs font-medium text-white shadow-sm hover:bg-blue-800"
             >
               📞 {alert.primaryAction.label}
@@ -77,7 +93,7 @@ export function TriageCard({ alert, patient, isNew, onAcknowledge, onAction }: P
               <button key={a} type="button" onClick={() => mock(a)} className={btn}>{a}</button>
             ))}
             {alert.sbar && (
-              <button type="button" onClick={() => mock('Chart Review / Vitals Flowsheet')} className={btn}>
+              <button type="button" onClick={() => onOpenChart(patient.id)} className={btn}>
                 📋 Chart Review / Vitals Flowsheet
               </button>
             )}

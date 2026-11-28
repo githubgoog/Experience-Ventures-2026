@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, FileText, Send } from 'lucide-react'
+import { ArrowLeft, FileText, PhoneCall, Send } from 'lucide-react'
 import type { Patient } from '../types'
 import { getClinicalDocument, getThread, type ThreadMsg } from '../data/threads'
 
 interface Props {
   patient: Patient
   clinicianLabel: string
+  onCall: (patient: Patient) => void
   onBack: () => void
 }
 
-export function PatientDetail({ patient, clinicianLabel, onBack }: Props) {
+export function PatientDetail({ patient, clinicianLabel, onCall, onBack }: Props) {
   const [messages, setMessages] = useState<ThreadMsg[]>(() => getThread(patient))
   const [draft, setDraft] = useState('')
   const [senderMode, setSenderMode] = useState<'system' | 'patient'>('system')
@@ -80,11 +81,21 @@ export function PatientDetail({ patient, clinicianLabel, onBack }: Props) {
               : `Temp: ${patient.temp.toFixed(1)}°C`}
           </span>
         </div>
-        <span
-          className={`rounded-sm border px-2 py-0.5 text-[10px] font-bold uppercase ${tone}`}
-        >
-          Status: {patient.status}
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onCall(patient)}
+            className="inline-flex items-center gap-1.5 rounded-sm bg-blue-700 px-3 py-1 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-800"
+          >
+            <PhoneCall className="h-3.5 w-3.5" />
+            Call {patient.name}
+          </button>
+          <span
+            className={`rounded-sm border px-2 py-0.5 text-[10px] font-bold uppercase ${tone}`}
+          >
+            Status: {patient.status}
+          </span>
+        </div>
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[380px_1fr]">

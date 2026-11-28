@@ -97,7 +97,10 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-900">
-      <Header connection={connection} census={census} tab={tab} onTab={setTab} lastRefresh={lastRefresh} autoRefresh={api.mode === 'live'} />
+      <div className="bg-slate-100 p-3 pb-0">
+        <MetricsStrip census={census} tab={tab} onTab={(t) => { setTab(t); setSelectedId(null) }} />
+      </div>
+      <Header connection={connection} lastRefresh={lastRefresh} autoRefresh={api.mode === 'live'} />
       <main className="mx-auto max-w-[1600px] space-y-3 p-3">
         {selectedId && byId.get(selectedId) ? (
           <PatientDetail patient={byId.get(selectedId)!} onBack={() => setSelectedId(null)} />
@@ -108,7 +111,6 @@ export default function App() {
             Could not load data from the backend: {loadError}
           </div>
         )}
-        <MetricsStrip census={census} tab={tab} onTab={setTab} />
 
         <section aria-label="Active clinical triage queue" className="space-y-2">
           <h2 className="border-b border-slate-300 pb-1 text-xs font-bold tracking-wider text-slate-600 uppercase">
@@ -141,6 +143,9 @@ export default function App() {
           census={census.filter((p) =>
             tab === 'all' ? true : tab === 'active' ? p.status !== 'GREEN' : tab === 'normal' ? p.status === 'GREEN' : p.status === tab,
           )}
+          allCensus={census}
+          tab={tab}
+          onTab={setTab}
           flashIds={flashIds}
           onSelect={setSelectedId}
         />

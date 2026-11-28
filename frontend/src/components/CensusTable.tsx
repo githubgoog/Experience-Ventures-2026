@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Patient } from '../types'
+import type { Tab } from './Header'
 
 const PILL = {
   GREEN: { text: 'STABLE', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
@@ -8,7 +9,21 @@ const PILL = {
   RED: { text: 'CRITICAL', cls: 'bg-red-100 text-red-800 border-red-300' },
 } as const
 
-export function CensusTable({ census, flashIds, onSelect }: { census: Patient[]; flashIds: Set<string>; onSelect: (id: string) => void }) {
+export function CensusTable({
+  census,
+  allCensus,
+  tab,
+  onTab,
+  flashIds,
+  onSelect,
+}: {
+  census: Patient[]
+  allCensus: Patient[]
+  tab: Tab
+  onTab: (t: Tab) => void
+  flashIds: Set<string>
+  onSelect: (id: string) => void
+}) {
   const [q, setQ] = useState('')
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -21,8 +36,23 @@ export function CensusTable({ census, flashIds, onSelect }: { census: Patient[];
     <section aria-label="Full ward census" className="border border-slate-300 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 px-3 py-1.5">
         <h2 className="text-xs font-bold tracking-wider text-slate-600 uppercase">
-          Patient List — Ward Census ({rows.length} of {census.length})
+          Patient List — Ward Census ({rows.length} of {allCensus.length})
         </h2>
+        <select
+          value={tab}
+          onChange={(e) => onTab(e.target.value as Tab)}
+          className="rounded-sm border border-blue-700 bg-blue-700 px-3 py-1 text-xs font-semibold text-white focus:outline-none"
+        >
+          <option value="all">All Discharged ({allCensus.length})</option>
+          <option value="active">Active Triage ({allCensus.filter((p) => p.status !== 'GREEN').length})</option>
+          <option value="normal">Normal Baseline ({allCensus.filter((p) => p.status === 'GREEN').length})</option>
+          <optgroup label="By Status">
+            <option value="GREEN">Stable Baseline</option>
+            <option value="YELLOW">Nurse Triage Review</option>
+            <option value="AMBER">Unresponsive Outreach</option>
+            <option value="RED">Critical 911 Flag</option>
+          </optgroup>
+        </select>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}

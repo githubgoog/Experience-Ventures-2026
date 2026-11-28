@@ -14,7 +14,6 @@ interface Props {
   patient: Patient
   isNew: boolean
   onAcknowledge: (id: string) => void
-  onCall: (patient: Patient, withInterpreter: boolean) => void
   onOpenChart: (patientId: string) => void
   onAction: (message: string) => void
 }
@@ -24,7 +23,6 @@ export function TriageCard({
   patient,
   isNew,
   onAcknowledge,
-  onCall,
   onOpenChart,
   onAction,
 }: Props) {
@@ -78,25 +76,14 @@ export function TriageCard({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() =>
-                onCall(
-                  patient,
-                  alert.primaryAction.kind === 'interpreter' ||
-                    !!alert.interpreterLanguage,
-                )
-              }
+              onClick={() => onOpenChart(patient.id)}
               className="rounded-sm bg-blue-700 px-3 py-1 text-xs font-medium text-white shadow-sm hover:bg-blue-800"
             >
-              📞 {alert.primaryAction.label}
+              📋 Chart Review &amp; SMS Thread
             </button>
             {alert.secondaryActions?.map((a) => (
               <button key={a} type="button" onClick={() => mock(a)} className={btn}>{a}</button>
             ))}
-            {alert.sbar && (
-              <button type="button" onClick={() => onOpenChart(patient.id)} className={btn}>
-                📋 Chart Review / Vitals Flowsheet
-              </button>
-            )}
           </div>
           <button
             type="button"

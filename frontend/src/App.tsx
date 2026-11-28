@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './services/api'
-import type { Alert, ConnectionState, LiveUpdate, Patient } from './types'
-import { Header, type Tab } from './components/Header'
+import type { Alert, LiveUpdate, Patient } from './types'
+import type { Tab } from './components/Header'
 import { MetricsStrip } from './components/MetricsStrip'
 import { TriageCard } from './components/TriageCard'
 import { PatientDetail } from './components/PatientDetail'
@@ -34,14 +34,12 @@ const PRIORITY = { RED: 0, YELLOW: 1, AMBER: 2 } as const
 export default function App() {
   const [census, setCensus] = useState<Patient[]>([])
   const [alerts, setAlerts] = useState<Alert[]>([])
-  const [connection, setConnection] = useState<ConnectionState>('disconnected')
   const [flashIds, setFlashIds] = useState<Set<string>>(new Set())
   const [newAlertIds, setNewAlertIds] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('all')
-  const [lastRefresh, setLastRefresh] = useState(new Date())
   const toastTimer = useRef<number | undefined>(undefined)
 
   const showToast = useCallback((msg: string) => {
@@ -61,7 +59,6 @@ export default function App() {
       () => setFlashIds((s) => { const n = new Set(s); n.delete(u.patient.id); return n }),
       3000,
     )
-    setLastRefresh(new Date())
     const alert = u.alert
     if (alert) {
       if (alert.status !== 'AMBER') chime()
@@ -76,12 +73,12 @@ export default function App() {
 
   useEffect(() => {
     const load = () => {
-      api.getCensus().then((c) => { setCensus(c); setLoadError(null); setLastRefresh(new Date()) }).catch((e) => setLoadError(String(e)))
+      api.getCensus().then((c) => { setCensus(c); setLoadError(null) }).catch((e) => setLoadError(String(e)))
       api.getAlerts().then(setAlerts).catch((e) => setLoadError(String(e)))
     }
     load()
     const poll = api.mode === 'live' ? window.setInterval(load, 15000) : undefined
-    const unsub = api.subscribe(applyUpdate, setConnection)
+    const unsub = api.subscribe(applyUpdate, () => {})
     return () => { window.clearInterval(poll); unsub() }
   }, [applyUpdate])
 
@@ -97,10 +94,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-900">
-      <div className="bg-slate-100 p-3 pb-0">
+      <div className="mx-auto max-w-[1600px] p-3 pb-0">
         <MetricsStrip census={census} tab={tab} onTab={(t) => { setTab(t); setSelectedId(null) }} />
       </div>
-      <Header connection={connection} lastRefresh={lastRefresh} autoRefresh={api.mode === 'live'} />
       <main className="mx-auto max-w-[1600px] space-y-3 p-3">
         {selectedId && byId.get(selectedId) ? (
           <PatientDetail patient={byId.get(selectedId)!} onBack={() => setSelectedId(null)} />

@@ -26,7 +26,7 @@ export interface CompanionApi {
   /** Mock mode only: rehearse the live-text triggers without the backend. */
   simulateFaqDeflection?: () => void
   simulateIncomingText?: () => void
-  /** Hybrid live mode only: nurse SMS reply + combined thread for a phone number. */
+  /** Hybrid live mode only: nurse SMS reply + full thread (patient, AI, nurse) for a phone number. */
   sendNurseReply?: (phone: string, text: string) => Promise<void>
   fetchThread?: (phone: string) => Promise<ThreadEntry[]>
 }
@@ -50,10 +50,26 @@ function createMockApi(): CompanionApi {
       return () => listeners.delete(onUpdate)
     },
     simulateFaqDeflection() {
+      const now = Date.now()
       const update: LiveUpdate = {
         patient: structuredClone(SEED_PATIENTS[0]),
         faqDeflectedToast:
           '[Auto-Deflected FAQ: Incision & Wound Care — Tigrinya]',
+        messages: [
+          {
+            id: `sim-faq-p-${now}`,
+            sender: 'patient',
+            level: 'GREEN',
+            text: 'Is it normal for my incision to itch a little?',
+            time: new Date(now).toISOString(),
+          },
+          {
+            id: `sim-faq-a-${now}`,
+            sender: 'care-team',
+            text: 'Mild itching is a normal part of healing. Keep the area clean and dry and try not to scratch. If you notice redness, swelling, drainage, or fever, text us right away. (Automated discharge FAQ)',
+            time: new Date(now + 1000).toISOString(),
+          },
+        ],
       }
       listeners.forEach((l) => l(update))
     },
@@ -76,10 +92,13 @@ function createMockApi(): CompanionApi {
 export const LIVE_PATIENT_ID = 'PT-1041'
 export const LIVE_PATIENT_PHONE = '+15551234567'
 
+/** One message from GET /api/patient/thread (already sorted oldest first). */
 export interface ThreadEntry {
-  sender: 'patient' | 'nurse'
+  id: string
+  sender: 'patient' | 'care-team' | 'nurse'
   text: string
   time: string
+  level?: 'RED' | 'YELLOW' | 'GREEN'
 }
 
 interface QueueResult {
@@ -93,9 +112,15 @@ interface QueueResult {
 const SELAM_BACKGROUND =
   'C-Section, postpartum day 4, Tigrinya-speaking, on acetaminophen 500mg QID'
 
-/** Backend sends naive ISO with microseconds; trim to ms so every browser parses it. */
-function parseTime(t: string): number {
-  const ms = Date.parse(t.replace(/(\.\d{3})\d+/, '$1'))
+/**
+ * Backend sends ISO timestamps in UTC (with a +00:00 offset, microsecond precision).
+ * Trim to ms so every browser parses it, and treat any offset-less value as UTC rather
+ * than browser-local time.
+ */
+export function parseTime(t: string): number {
+  let iso = t.trim().replace(/(\.\d{3})\d+/, '$1')
+  if (/T\d{2}:\d{2}/.test(iso) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(iso)) iso += 'Z'
+  const ms = Date.parse(iso)
   return Number.isNaN(ms) ? Date.now() : ms
 }
 
@@ -151,6 +176,9 @@ function buildLiveUpdate(r: QueueResult): LiveUpdate {
     interpreterLanguage: 'Tigrinya',
     primaryAction: { kind: 'interpreter', label: 'Launch Tigrinya Phone Encounter' },
     acknowledged: false,
+    reason: r.reason,
+    message: r.message,
+    reportedTemp: temp,
   }
   return { patient, alert }
 }
@@ -265,20 +293,10 @@ function createHybridApi(): CompanionApi {
       if (!res.ok) throw new Error(`/api/patient/reply -> ${res.status}`)
     },
     async fetchThread(phone) {
-      const [queue, nurse] = await Promise.all([
-        fetchQueue(),
-        fetch(`${base}/api/patient/messages?from=${encodeURIComponent(phone)}`)
-          .then((r) => (r.ok ? r.json() : { messages: [] }))
-          .then((b: { messages?: { id: string; text: string; time: string }[] }) => b.messages ?? [])
-          .catch(() => []),
-      ])
-      const entries: ThreadEntry[] = [
-        ...queue
-          .filter((r) => r.from === phone)
-          .map((r) => ({ sender: 'patient' as const, text: r.message, time: r.time })),
-        ...nurse.map((m) => ({ sender: 'nurse' as const, text: m.text, time: m.time })),
-      ]
-      return entries.sort((a, b) => parseTime(a.time) - parseTime(b.time))
+      const res = await fetch(`${base}/api/patient/thread?from=${encodeURIComponent(phone)}`)
+      if (!res.ok) throw new Error(`/api/patient/thread -> ${res.status}`)
+      const body = (await res.json()) as { messages?: ThreadEntry[] }
+      return body.messages ?? []
     },
   }
 }

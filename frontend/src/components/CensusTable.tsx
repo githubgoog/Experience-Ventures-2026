@@ -1,13 +1,19 @@
 import { useMemo, useState } from 'react'
+import { Search } from 'lucide-react'
 import type { Patient } from '../types'
 import type { Tab } from './Header'
+import { StatusChip } from '../ui/status'
 
-const PILL = {
-  GREEN: { text: 'STABLE', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
-  YELLOW: { text: 'REVIEW REQUIRED', cls: 'bg-amber-100 text-amber-800 border-amber-300' },
-  AMBER: { text: 'OUTREACH', cls: 'bg-orange-100 text-orange-800 border-orange-300' },
-  RED: { text: 'CRITICAL', cls: 'bg-red-100 text-red-800 border-red-300' },
-} as const
+const COLS: { label: string; align?: 'right' }[] = [
+  { label: 'MRN' },
+  { label: 'Patient' },
+  { label: 'Delivery' },
+  { label: 'POD', align: 'right' },
+  { label: 'Language' },
+  { label: 'Last contact' },
+  { label: 'Temp', align: 'right' },
+  { label: 'Status' },
+]
 
 export function CensusTable({
   census,
@@ -16,6 +22,7 @@ export function CensusTable({
   onTab,
   flashIds,
   onSelect,
+  loading = false,
 }: {
   census: Patient[]
   allCensus: Patient[]
@@ -23,6 +30,7 @@ export function CensusTable({
   onTab: (t: Tab) => void
   flashIds: Set<string>
   onSelect: (id: string) => void
+  loading?: boolean
 }) {
   const [q, setQ] = useState('')
   const rows = useMemo(() => {
@@ -33,69 +41,121 @@ export function CensusTable({
   }, [census, q])
 
   return (
-    <section aria-label="Full ward census" className="border border-slate-300 bg-white shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 px-3 py-1.5">
-        <h2 className="text-xs font-bold tracking-wider text-slate-600 uppercase">
-          Patient List — Ward Census ({rows.length} of {allCensus.length})
-        </h2>
-        <select
-          value={tab}
-          onChange={(e) => onTab(e.target.value as Tab)}
-          className="rounded-sm border border-blue-700 bg-blue-700 px-3 py-1 text-xs font-semibold text-white focus:outline-none"
-        >
-          <option value="all">All Discharged ({allCensus.length})</option>
-          <option value="active">Active Triage ({allCensus.filter((p) => p.status !== 'GREEN').length})</option>
-          <option value="normal">Normal Baseline ({allCensus.filter((p) => p.status === 'GREEN').length})</option>
-          <optgroup label="By Status">
-            <option value="GREEN">Stable Baseline</option>
-            <option value="YELLOW">Nurse Triage Review</option>
-            <option value="AMBER">Unresponsive Outreach</option>
-            <option value="RED">Critical 911 Flag</option>
-          </optgroup>
-        </select>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search MRN, name, language… (click a row to open texts)"
-          className="w-80 rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs focus:border-blue-600 focus:outline-none"
-        />
+    <section aria-labelledby="census-heading" className="rounded-ui border border-line bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-3 py-2">
+        <div className="flex items-baseline gap-2">
+          <h2 id="census-heading" className="text-sm font-semibold text-ink">
+            Ward census
+          </h2>
+          <span className="tabular text-sm text-muted">
+            {rows.length} of {allCensus.length} patients · select a row to open the chart
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm text-ink-2">
+            <span className="sr-only sm:not-sr-only">Show</span>
+            <select
+              value={tab}
+              onChange={(e) => onTab(e.target.value as Tab)}
+              className="rounded-ui border border-line bg-surface px-2 py-1.5 text-sm text-ink"
+            >
+              <option value="all">All discharged ({allCensus.length})</option>
+              <option value="active">Active triage ({allCensus.filter((p) => p.status !== 'GREEN').length})</option>
+              <option value="normal">Normal baseline ({allCensus.filter((p) => p.status === 'GREEN').length})</option>
+              <optgroup label="By status">
+                <option value="RED">Critical</option>
+                <option value="YELLOW">Review</option>
+                <option value="AMBER">Outreach</option>
+                <option value="GREEN">Stable</option>
+              </optgroup>
+            </select>
+          </label>
+          <label className="relative block">
+            <span className="sr-only">Search patients</span>
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search MRN, name, language"
+              className="w-72 rounded-ui border border-line bg-surface py-1.5 pr-2 pl-8 text-sm text-ink placeholder:text-slate-500"
+            />
+          </label>
+        </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[820px] text-left text-xs">
-          <thead className="border-y border-slate-300 bg-slate-100 text-[11px] text-slate-600 uppercase">
+      {/* Horizontal scroll only below lg so the sticky header can stick to the viewport. */}
+      <div className="overflow-x-auto lg:overflow-visible">
+        <table className="w-full min-w-[860px] text-left text-sm">
+          <thead>
             <tr>
-              {['MRN', 'Patient Name', 'Delivery / Acuity', 'POD', 'Language', 'Last Contact', 'Vitals', 'Triage Status'].map((h) => (
-                <th key={h} className="px-3 py-1.5 font-semibold">{h}</th>
+              {COLS.map((c) => (
+                <th
+                  key={c.label}
+                  scope="col"
+                  className={`sticky top-0 z-10 border-b border-line bg-slate-100 px-3 py-2 text-xs font-semibold tracking-wide text-muted uppercase ${
+                    c.align === 'right' ? 'text-right' : ''
+                  }`}
+                >
+                  {c.label}
+                </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map((p, i) => (
+            {loading &&
+              rows.length === 0 &&
+              Array.from({ length: 4 }, (_, i) => (
+                <tr key={`sk-${i}`} className="h-10 border-b border-line-soft" aria-hidden>
+                  <td colSpan={COLS.length} className="px-3">
+                    <div className="animate-skeleton h-3 w-2/3 rounded-ui bg-slate-200" />
+                  </td>
+                </tr>
+              ))}
+            {rows.map((p) => (
               <tr
                 key={p.id}
+                tabIndex={0}
+                aria-label={`Open chart for ${p.name}, ${p.id}`}
                 onClick={() => onSelect(p.id)}
-                className={`h-9 cursor-pointer border-b border-slate-200 transition-colors ${
-                  flashIds.has(p.id)
-                    ? 'animate-pulse bg-amber-100'
-                    : `${i % 2 ? 'bg-slate-50/40' : 'bg-white'} hover:bg-blue-50/50`
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onSelect(p.id)
+                  }
+                }}
+                className={`h-10 cursor-pointer border-b border-line-soft text-ink-2 focus-visible:-outline-offset-2 ${
+                  flashIds.has(p.id) ? 'animate-row-flash' : 'bg-surface even:bg-slate-50 hover:bg-primary-tint'
                 }`}
               >
-                <td className="px-3 font-mono">{p.id}</td>
-                <td className="px-3 font-bold">{p.name}</td>
+                <td className="px-3 font-mono text-[13px]">{p.id}</td>
+                <td className="px-3 font-semibold text-ink">{p.name}</td>
                 <td className="px-3">{p.delivery}</td>
-                <td className="px-3">Day {p.postpartumDay}</td>
+                <td className="tabular px-3 text-right">Day {p.postpartumDay}</td>
                 <td className="px-3">{p.language}</td>
                 <td className="px-3">{p.lastCheckIn}</td>
-                <td className="px-3 font-mono">{p.temp === null ? '—' : `${p.temp.toFixed(1)}°C`}</td>
+                <td className="tabular px-3 text-right font-medium text-ink">
+                  {p.temp === null ? <span className="text-muted">—</span> : `${p.temp.toFixed(1)}°C`}
+                </td>
                 <td className="px-3">
-                  <span className={`rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${PILL[p.status].cls}`}>
-                    {PILL[p.status].text}
-                  </span>
+                  <StatusChip status={p.status} />
                 </td>
               </tr>
             ))}
-            {rows.length === 0 && (
-              <tr><td colSpan={8} className="px-3 py-4 text-center text-slate-400">No matching patients</td></tr>
+            {!loading && rows.length === 0 && (
+              <tr>
+                <td colSpan={COLS.length} className="px-3 py-6 text-center text-sm text-muted">
+                  {q.trim() ? (
+                    <>
+                      No patients match “{q.trim()}”.{' '}
+                      <button type="button" onClick={() => setQ('')} className="font-medium text-primary underline underline-offset-2">
+                        Clear search
+                      </button>
+                    </>
+                  ) : (
+                    'No patients in this view.'
+                  )}
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

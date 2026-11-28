@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft,
-  FileText,
-  MessageSquareText,
-  Send,
-} from 'lucide-react'
+import { ArrowLeft, FileText, Send } from 'lucide-react'
 import type { Patient, Status } from '../types'
-import {
-  answerPatientQuestion,
-  getClinicalDocument,
-  getThread,
-  type ThreadMsg,
-} from '../data/threads'
+import { getClinicalDocument, getThread, type ThreadMsg } from '../data/threads'
 
 interface Props {
   patient: Patient
@@ -19,18 +9,6 @@ interface Props {
   onReclassify: (patientId: string, status: Status) => void
   onBack: () => void
 }
-
-interface QaMsg {
-  from: 'nurse' | 'bot'
-  text: string
-}
-
-const QUICK_QUESTIONS = [
-  'Why is she flagged?',
-  'What meds / symptoms?',
-  'Interpreter need?',
-  'Recommended next step?',
-]
 
 const STATUS_OPTIONS: { status: Status; label: string; activeCls: string }[] = [
   {
@@ -67,36 +45,15 @@ export function PatientDetail({
   const [senderMode, setSenderMode] = useState<'nurse' | 'patient'>('nurse')
   const smsBottomRef = useRef<HTMLDivElement>(null)
 
-  // Patient Record Q&A Chatbot state
-  const [qaMessages, setQaMessages] = useState<QaMsg[]>(() => [
-    {
-      from: 'bot',
-      text: `Ready to answer questions from ${patient.name}'s telemetry & SMS record (non-diagnostic).`,
-    },
-  ])
-  const [qaDraft, setQaDraft] = useState('')
-  const qaBottomRef = useRef<HTMLDivElement>(null)
-
   // Reset per-patient state when switching to a different patient ID
   useEffect(() => {
     setMessages(getThread(patient))
     setDraft('')
-    setQaMessages([
-      {
-        from: 'bot',
-        text: `Ready to answer questions from ${patient.name}'s telemetry & SMS record (non-diagnostic).`,
-      },
-    ])
-    setQaDraft('')
   }, [patient.id])
 
   useEffect(() => {
     smsBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
-
-  useEffect(() => {
-    qaBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [qaMessages])
 
   const doc = getClinicalDocument(patient)
 
@@ -135,18 +92,6 @@ export function PatientDetail({
       },
     ])
     setDraft('')
-  }
-
-  const askQuestion = (text: string) => {
-    const q = text.trim()
-    if (!q) return
-    const reply = answerPatientQuestion(patient, q)
-    setQaMessages((prev) => [
-      ...prev,
-      { from: 'nurse', text: q },
-      { from: 'bot', text: reply },
-    ])
-    setQaDraft('')
   }
 
   return (
@@ -199,7 +144,7 @@ export function PatientDetail({
         </div>
       </div>
 
-      <div className="grid items-start gap-3 lg:grid-cols-[380px_minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-3 lg:grid-cols-[380px_minmax(0,1fr)]">
         {/* LEFT COLUMN: Direct SMS Console */}
         <section
           aria-label="Direct patient SMS console"
@@ -418,88 +363,6 @@ export function PatientDetail({
               deterministic; clinical judgement remains with the attending team.
               PHIPA-Aware | Local Data Sovereignty | Mock Demo Data Only.
             </div>
-          </div>
-        </section>
-
-        {/* RIGHT COLUMN: Patient Record Q&A Chatbot */}
-        <section
-          aria-label="Patient record assistant"
-          className="flex h-[720px] flex-col border border-slate-300 bg-white shadow-sm"
-        >
-          <div className="flex items-center justify-between border-b border-slate-300 bg-slate-100 px-3 py-2">
-            <div className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-700 uppercase">
-              <MessageSquareText className="h-4 w-4 text-blue-700" />
-              Record Q&amp;A
-            </div>
-            <span className="text-[10px] font-semibold text-slate-500">
-              Non-Diagnostic
-            </span>
-          </div>
-
-          <div className="flex flex-1 flex-col space-y-2.5 overflow-hidden bg-[#FDF9EE] p-3 text-xs">
-            <div className="flex-1 space-y-2 overflow-y-auto border border-amber-200 bg-[#FAF4E4] p-3 shadow-inner">
-              {qaMessages.map((m, i) => (
-                <div
-                  key={i}
-                  className={`flex ${
-                    m.from === 'nurse' ? 'justify-end' : 'justify-start'
-                  }`}
-                >
-                  <div
-                    className={`max-w-[90%] px-3 py-2 ${
-                      m.from === 'nurse'
-                        ? 'rounded-2xl rounded-br-sm bg-blue-700 font-medium text-white'
-                        : 'rounded-none border border-slate-300 bg-[#F8F6F0] text-black shadow-xs'
-                    }`}
-                  >
-                    {m.from === 'bot' && (
-                      <div className="mb-0.5 text-[9px] font-bold tracking-wider text-slate-600 uppercase">
-                        Record Assistant
-                      </div>
-                    )}
-                    {m.text}
-                  </div>
-                </div>
-              ))}
-              <div ref={qaBottomRef} />
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {QUICK_QUESTIONS.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => askQuestion(q)}
-                  className="rounded-sm border border-amber-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-amber-50"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                askQuestion(qaDraft)
-              }}
-              className="flex gap-1.5"
-            >
-              <input
-                type="text"
-                value={qaDraft}
-                onChange={(e) => setQaDraft(e.target.value)}
-                placeholder={`Ask about ${patient.name}...`}
-                className="min-w-0 flex-1 rounded-sm border border-amber-300 bg-white px-2.5 py-2 text-xs focus:border-blue-600 focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={!qaDraft.trim()}
-                className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-blue-700 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:bg-slate-300"
-              >
-                <Send className="h-3.5 w-3.5" />
-                Ask
-              </button>
-            </form>
           </div>
         </section>
       </div>

@@ -166,12 +166,8 @@ export default function App() {
           <PatientDetail
             patient={byId.get(selectedId)!}
             clinicianLabel={`${profile.name}, ${profile.credentials}`}
-            onCall={(p) =>
-              setActiveCall({
-                patient: p,
-                withInterpreter: p.language !== 'English',
-              })
-            }
+            interpreterNetwork={prefs.interpreterNetwork}
+            onCallEnded={showToast}
             onBack={() => setSelectedId(null)}
           />
         ) : (

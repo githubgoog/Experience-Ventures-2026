@@ -269,3 +269,35 @@ export function getClinicalDocument(p: Patient): ClinicalDocument {
     communicationPlan: `Primary language: ${p.language}. Automated multilingual SMS active.`,
   }
 }
+
+export function getNextCallSchedule(p: Patient): string {
+  if (p.status === 'RED') return 'STAT — Immediate confirmation call required'
+  if (p.status === 'YELLOW') return 'Within 2 hours (Priority RN callback)'
+  if (p.status === 'AMBER') return 'Today 04:00 PM (Courtesy outreach)'
+  return `Day ${p.postpartumDay + 2} at 09:00 AM (Routine check)`
+}
+
+export function answerPatientQuestion(p: Patient, rawQuestion: string): string {
+  const q = rawQuestion.toLowerCase()
+  const doc = getClinicalDocument(p)
+
+  if (q.includes('temp') || q.includes('fever') || q.includes('hot') || q.includes('37') || q.includes('39')) {
+    return `Recorded temperature: ${doc.vitals.temp}. Antipyretic status: ${doc.vitals.antipyretic}. ${doc.sbar.assessment}`
+  }
+  if (q.includes('med') || q.includes('tylenol') || q.includes('acetaminophen') || q.includes('pain') || q.includes('chill') || q.includes('symptom')) {
+    return `Symptoms: ${doc.vitals.symptoms}. Antipyretic window: ${doc.vitals.antipyretic}. Background: ${doc.sbar.background}`
+  }
+  if (q.includes('lang') || q.includes('interp') || q.includes('speak') || q.includes('translate')) {
+    return doc.communicationPlan
+  }
+  if (q.includes('why') || q.includes('flag') || q.includes('status') || q.includes('alert') || q.includes('risk')) {
+    return `Status is ${p.status}. ${doc.chiefComplaint} Assessment: ${doc.sbar.assessment}`
+  }
+  if (q.includes('next') || q.includes('do') || q.includes('recommend') || q.includes('call') || q.includes('plan')) {
+    return `Next scheduled call: ${getNextCallSchedule(p)}. Recommendation: ${doc.sbar.recommendation}`
+  }
+  if (q.includes('deliver') || q.includes('day') || q.includes('pod') || q.includes('birth')) {
+    return `${p.name} (${p.id}) is Postpartum Day ${p.postpartumDay} following ${p.delivery}. Last contact: ${p.lastCheckIn}.`
+  }
+  return `${p.name} (POD Day ${p.postpartumDay}, ${p.delivery}): ${doc.chiefComplaint} Vitals: ${doc.vitals.temp} | Symptoms: ${doc.vitals.symptoms}. Recommendation: ${doc.sbar.recommendation}`
+}

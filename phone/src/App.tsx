@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchPatients, fetchThread, resetPatient, sendInbound, setPatientDay } from "./api";
+import { fetchPatients, fetchThread, resetPatient, scanPatients, sendInbound, setPatientDay } from "./api";
 import {
   DEFAULT_PATIENT,
   POLL_MS,
@@ -9,7 +9,7 @@ import {
   openingMessage,
 } from "./config";
 import ControlPanel from "./components/ControlPanel";
-import type { PatientsStatus } from "./components/ControlPanel";
+import type { PatientsStatus, ScanResult } from "./components/ControlPanel";
 import Phone from "./components/Phone";
 import SafetyTestCard from "./components/SafetyTestCard";
 import type { ConnectionState, Message, PatientRecord, ThreadMessage } from "./types";
@@ -86,24 +86,38 @@ export default function App() {
   const selected: PatientRecord = useMemo(() => {
     if (patients?.length) {
       return (
-        patients.find((p) => p.id === selectedId) ??
-        patients.find((p) => p.id === DEFAULT_PATIENT.id) ??
-        patients[0]!
+        patients.find((p) => p.id === selectedId) ?? patients[0]!
       );
     }
     return fallback;
   }, [patients, selectedId, fallback]);
   const phone = testActive ? TEST_CONTACT.phone : selected.phone;
 
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+
+  /** quiet: just reload GET /api/patients. Otherwise ask the server to re-scan the dashboard first. */
   const scan = useCallback(async (quiet = false) => {
     if (!quiet) setPatientsStatus("loading");
+    let scanned = quiet;
+    if (!quiet) {
+      try {
+        await scanPatients();
+        scanned = true;
+      } catch (err) {
+        console.warn("scanPatients failed:", err);
+      }
+    }
     try {
       const list = await fetchPatients();
       setPatients(list);
       setPatientsStatus("ok");
+      if (!quiet) setScanResult(scanned ? { ok: true, count: list.length } : { ok: false });
     } catch (err) {
       console.warn("fetchPatients failed:", err);
-      if (!quiet) setPatientsStatus("error");
+      if (!quiet) {
+        setPatientsStatus("error");
+        setScanResult({ ok: false });
+      }
     }
   }, []);
 
@@ -245,6 +259,15 @@ export default function App() {
     [optimistic, deliver],
   );
 
+  // After a scan, a selected patient who left the dashboard falls back to the first one.
+  useEffect(() => {
+    const first = patients?.[0];
+    if (!first || patients!.some((p) => p.id === selectedId)) return;
+    if (!testActive) clearLocalThread();
+    setSelectedId(first.id);
+    storeId(first.id);
+  }, [patients, selectedId, testActive, clearLocalThread]);
+
   function selectPatient(id: string) {
     if (id === selected.id && !testActive) return;
     setNotice(null);
@@ -348,6 +371,7 @@ export default function App() {
       <ControlPanel
         patients={patients}
         status={patientsStatus}
+        scanResult={scanResult}
         selected={selected}
         dayBusy={awaitingCheckIn}
         notice={notice}

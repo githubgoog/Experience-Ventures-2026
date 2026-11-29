@@ -3,10 +3,13 @@ import { DAY_PRESETS, initialsOf } from "../config";
 import type { PatientRecord } from "../types";
 
 export type PatientsStatus = "loading" | "ok" | "error";
+export type ScanResult = { ok: true; count: number } | { ok: false };
 
 interface Props {
   patients: PatientRecord[] | null;
   status: PatientsStatus;
+  /** Outcome of the last dashboard scan, or null before the first one finishes. */
+  scanResult: ScanResult | null;
   selected: PatientRecord;
   dayBusy: boolean;
   notice: string | null;
@@ -73,6 +76,7 @@ export function Card({ title, action, children }: { title: string; action?: Reac
 export default function ControlPanel({
   patients,
   status,
+  scanResult,
   selected,
   dayBusy,
   notice,
@@ -112,6 +116,15 @@ export default function ControlPanel({
               Retry
             </button>
           </div>
+        )}
+
+        {/* When the server is unreachable altogether, the box above already says so. */}
+        {scanResult && status === "ok" && (
+          <p className={`mb-2 px-1 text-[12px] ${scanResult.ok ? "text-[#6e6e73]" : "text-[#c4271d]"}`}>
+            {scanResult.ok
+              ? `Scanned the dashboard: ${scanResult.count} patients`
+              : "Could not scan the dashboard, showing last known list"}
+          </p>
         )}
 
         {patients && patients.length > 0 ? (

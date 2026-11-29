@@ -66,6 +66,23 @@ function isPatientRecord(v: unknown): v is PatientRecord {
   return typeof p.id === "string" && typeof p.name === "string" && typeof p.phone === "string";
 }
 
+/**
+ * Asks the care server to re-fetch the nurse dashboard and reload its registry.
+ * Resolves with the server's count; throws on network errors, non-2xx and {ok:false}.
+ */
+export async function scanPatients(): Promise<number> {
+  const res = await fetchWithTimeout(
+    `${API_BASE}/api/patients/scan`,
+    { method: "POST", headers: { Accept: "application/json" } },
+    SEND_TIMEOUT_MS,
+  );
+  const data = (await res.json().catch(() => null)) as { ok?: unknown; count?: unknown; error?: unknown } | null;
+  if (!res.ok || data?.ok !== true) {
+    throw new Error(typeof data?.error === "string" ? data.error : `HTTP ${res.status}`);
+  }
+  return Number(data.count) || 0;
+}
+
 /** Every patient on the dashboard. Throws on any failure. */
 export async function fetchPatients(): Promise<PatientRecord[]> {
   const res = await fetchWithTimeout(

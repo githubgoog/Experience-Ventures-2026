@@ -33,7 +33,7 @@ export function PatientDetail({
 }: Props) {
   const isLive = api.mode === 'live'
   const seedMessages = useMemo(
-    () => [...getPhoneSeed(patient, isLive), ...(extraMessages ?? [])],
+    () => (isLive ? [...(extraMessages ?? [])] : [...getPhoneSeed(patient, false), ...(extraMessages ?? [])]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [patient.id, patient.status, patient.temp, isLive, extraMessages],
   )

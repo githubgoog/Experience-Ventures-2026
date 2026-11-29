@@ -178,7 +178,9 @@ export function NursePhone({ patient, seedMessages, livePhone, onSent }: Props) 
   const items = useMemo<Item[]>(() => {
     const out: Item[] = seedMessages.map((m) => ({ kind: 'msg', m }))
     if (livePhone) {
-      out.push({ kind: 'divider', label: 'Live conversation' })
+      if (seedMessages.length > 0) {
+        out.push({ kind: 'divider', label: 'Live conversation' })
+      }
       liveMessages.forEach((m) => out.push({ kind: 'msg', m }))
     } else {
       local.forEach((m) => out.push({ kind: 'msg', m }))

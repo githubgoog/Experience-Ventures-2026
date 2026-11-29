@@ -12,6 +12,7 @@ import ControlPanel from "./components/ControlPanel";
 import type { PatientsStatus, ScanResult } from "./components/ControlPanel";
 import Phone from "./components/Phone";
 import SafetyTestCard from "./components/SafetyTestCard";
+import DemoTextsCard from "./components/DemoTextsCard";
 import { quickFillsFor } from "./quickFills";
 import type { ConnectionState, Message, PatientRecord, ThreadMessage } from "./types";
 
@@ -360,7 +361,15 @@ export default function App() {
           (32px right margin + 380px panel + 96px gap + 390px phone = 898px). */}
       <div className="flex shrink-0 flex-col items-center gap-6 min-[1100px]:ml-[min(calc(50vw-195px),calc(100vw-898px))]">
       {/* Stacks above the phone; pinned to the left edge once there is room beside it. */}
-      <SafetyTestCard active={testActive} ignored={testIgnored} onActivate={actAsTestContact} />
+      <div className="flex w-[390px] max-w-full flex-col gap-3 min-[1300px]:fixed min-[1300px]:left-8 min-[1300px]:top-8 min-[1300px]:w-[300px]">
+        <SafetyTestCard active={testActive} ignored={testIgnored} onActivate={actAsTestContact} />
+        {/* Same send path as typing in the input and pressing send. */}
+        <DemoTextsCard
+          sendsAs={testActive ? TEST_CONTACT.name : selected.name || null}
+          busy={pending > 0}
+          onSend={handleSend}
+        />
+      </div>
       <Phone
         patientName={testActive ? TEST_CONTACT.name : selected.name}
         postpartumDay={selected.day}

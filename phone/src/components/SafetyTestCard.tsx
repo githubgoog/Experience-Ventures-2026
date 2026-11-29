@@ -10,7 +10,7 @@ interface Props {
 
 export default function SafetyTestCard({ active, ignored, onActivate }: Props) {
   return (
-    <div className="w-[390px] max-w-full font-sans text-[#1c1c1e] min-[1300px]:fixed min-[1300px]:left-8 min-[1300px]:top-8 min-[1300px]:w-[300px]">
+    <div className="font-sans text-[#1c1c1e]">
       <Card title="Safety test">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">

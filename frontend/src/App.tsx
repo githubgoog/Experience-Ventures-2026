@@ -172,7 +172,11 @@ export default function App() {
         ),
       )
       setCensus((prev) =>
-        prev.map((p) => (p.id === targetAlert.patientId ? { ...p, status: 'AMBER' } : p)),
+        prev.map((p) =>
+          p.id === targetAlert.patientId
+            ? { ...p, status: 'AMBER', callbackPreference: 'Not set (No reply)' }
+            : p,
+        ),
       )
       showToast(`Moved to Admin / Outreach: ${outcome}`)
       return
@@ -187,7 +191,22 @@ export default function App() {
     if (!target || target.status === nextStatus) return
 
     setCensus((prev) =>
-      prev.map((p) => (p.id === patientId ? { ...p, status: nextStatus } : p)),
+      prev.map((p) =>
+        p.id === patientId
+          ? {
+              ...p,
+              status: nextStatus,
+              callbackPreference:
+                nextStatus === 'AMBER'
+                  ? 'Not set (No reply)'
+                  : nextStatus === 'RED'
+                    ? 'Requested: Call Now'
+                    : p.callbackPreference === 'Not set (No reply)'
+                      ? 'Call in 1 Hour'
+                      : p.callbackPreference,
+            }
+          : p,
+      ),
     )
 
     if (nextStatus === 'GREEN') {

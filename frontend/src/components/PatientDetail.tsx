@@ -40,6 +40,7 @@ export function PatientDetail({
 
   const [copiedSbar, setCopiedSbar] = useState(false)
   const [copiedPhone, setCopiedPhone] = useState(false)
+  const [copiedAltPhone, setCopiedAltPhone] = useState(false)
   const [notes, setNotes] = useState<{ author: string; time: string; text: string }[]>([])
   const [noteDraft, setNoteDraft] = useState('')
 
@@ -48,9 +49,11 @@ export function PatientDetail({
     setNoteDraft('')
     setCopiedSbar(false)
     setCopiedPhone(false)
+    setCopiedAltPhone(false)
   }, [patient.id])
 
   const doc = liveAlert ? getLiveClinicalDocument(patient, liveAlert) : getClinicalDocument(patient)
+  const isOutreachNoReply = patient.id === 'PT-1043' || patient.status === 'AMBER'
 
   const tone =
     patient.status === 'RED'
@@ -72,7 +75,7 @@ export function PatientDetail({
 
   const copySbar = () => {
     const text = [
-      `PATIENT: ${patient.name} (MRN: ${patient.id}) | PPD ${patient.postpartumDay} (${patient.delivery}) | Language: ${patient.language}`,
+      `PATIENT: ${patient.name} (MRN: ${patient.id} | DOB: ${patient.dob}) | PPD ${patient.postpartumDay} (${patient.delivery}) | Language: ${patient.language}`,
       `S: ${doc.sbar.situation}`,
       `B: ${doc.sbar.background}`,
       `A: ${doc.sbar.assessment}`,
@@ -89,7 +92,44 @@ export function PatientDetail({
     window.setTimeout(() => setCopiedPhone(false), 1800)
   }
 
+  const copyAltPhone = () => {
+    navigator.clipboard?.writeText(patient.alternateContact.phone).catch(() => {})
+    setCopiedAltPhone(true)
+    window.setTimeout(() => setCopiedAltPhone(false), 1800)
+  }
+
   const roStatus = READONLY_STATUS_LABEL[patient.status]
+
+  const incisionCheckpoint = isOutreachNoReply
+    ? 'Intact / no drainage (Last reported PPD 1)'
+    : patient.id === 'PT-1044'
+      ? 'Patient-reported: Redness + drainage'
+      : patient.id === 'PT-1041' && patient.status !== 'GREEN'
+        ? 'Patient-reported: Worsening pain'
+        : patient.id === 'PT-1042'
+          ? 'Patient-reported: Worsening perineal pain'
+          : patient.delivery === 'OASIS 3rd'
+            ? '3rd-degree repair'
+            : 'Patient-reported: Intact / no drainage'
+
+  const lochiaCheckpoint = isOutreachNoReply
+    ? 'Normal, no foul odour (Last reported PPD 1)'
+    : patient.id === 'PT-1042'
+      ? 'Patient-reported: Foul odour'
+      : 'Patient-reported: Normal, no foul odour'
+
+  const systemicSigns =
+    patient.id === 'PT-1044' || (patient.id === 'PT-1041' && patient.status !== 'GREEN')
+      ? 'Shaking chills / rigors reported'
+      : patient.id === 'PT-1052'
+        ? 'Chills / rigors reported'
+        : patient.id === 'PT-1042'
+          ? 'None reported (localized pain/discharge)'
+          : isOutreachNoReply
+            ? 'Unknown (No reply today)'
+            : 'None reported'
+
+  const callbackDisplay = isOutreachNoReply ? 'Not set (No reply)' : patient.callbackPreference
 
   return (
     <div className="space-y-3">
@@ -108,7 +148,9 @@ export function PatientDetail({
             {patient.name}
           </b>
           <span className="font-mono tabular-nums">MRN: {patient.id}</span>
-          {patient.dob && <span>DOB: <span className="font-mono tabular-nums">{patient.dob}</span></span>}
+          <span>
+            DOB: <span className="font-mono tabular-nums">{patient.dob}</span>
+          </span>
           <span>
             PPD: Day {patient.postpartumDay} ({patient.delivery})
           </span>
@@ -178,19 +220,44 @@ export function PatientDetail({
           </div>
 
           <div className="space-y-4 p-4 text-xs">
-            {/* Top Summary Grid including Prescribed Discharge Analgesics */}
-            <div className="grid grid-cols-2 gap-2 border border-slate-200 bg-slate-50 p-3 text-[11px] sm:grid-cols-5">
+            {/* Clean 2-Row Top Summary Header Grid (Clinical Identifiers + Sepsis Risk Context) */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 border border-slate-200 bg-slate-50 p-3 text-[11px] sm:grid-cols-5">
               <div>
                 <div className="text-slate-500">PATIENT</div>
                 <div className="font-bold text-slate-900">{patient.name}</div>
               </div>
               <div>
+                <div className="text-slate-500">MRN</div>
+                <div className="font-mono font-bold text-slate-900 tabular-nums">{patient.id}</div>
+              </div>
+              <div>
+                <div className="text-slate-500">DOB</div>
+                <div className="font-mono font-bold text-slate-900 tabular-nums">{patient.dob}</div>
+              </div>
+              <div>
                 <div className="text-slate-500">DELIVERY</div>
-                <div className="font-bold text-slate-900">{patient.delivery}</div>
+                <div className="font-bold text-slate-900">
+                  {patient.delivery} (PPD {patient.postpartumDay})
+                </div>
               </div>
               <div>
                 <div className="text-slate-500">LANGUAGE</div>
                 <div className="font-bold text-slate-900">{patient.language}</div>
+              </div>
+
+              <div>
+                <div className="text-slate-500">ALLERGIES</div>
+                <div
+                  className={`font-bold ${
+                    patient.allergies !== 'NKDA' ? 'text-amber-800' : 'text-slate-900'
+                  }`}
+                >
+                  {patient.allergies}
+                </div>
+              </div>
+              <div className="sm:col-span-2">
+                <div className="text-slate-500">OB / SEPSIS RISK FACTORS</div>
+                <div className="font-bold text-slate-900">{patient.riskFactors}</div>
               </div>
               <div>
                 <div className="text-slate-500">DISCHARGE MEDS</div>
@@ -213,7 +280,7 @@ export function PatientDetail({
 
             <div>
               <h3 className="mb-1.5 border-b border-slate-200 pb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
-                1. Pertinent Telemetry &amp; Vitals
+                1. Reported Vitals &amp; Symptoms
               </h3>
               <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
                 <div className="border border-slate-200 p-2">
@@ -312,14 +379,46 @@ export function PatientDetail({
                   </div>
                   <div>
                     <div className="text-slate-500">EXPRESS SMS CONSENT</div>
-                    <div className="mt-0.5 font-bold text-emerald-800">
-                      Verified at discharge
+                    <div className="mt-0.5 font-mono font-bold text-emerald-800 tabular-nums">
+                      {patient.consentTimestamp}
                     </div>
                   </div>
                   <div>
                     <div className="text-slate-500">CALLBACK PREFERENCE</div>
                     <div className="mt-0.5 font-bold text-slate-900">
-                      {patient.callbackPreference}
+                      {callbackDisplay}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">SMS DELIVERY STATUS</div>
+                    <div className="mt-0.5 font-mono font-bold text-slate-900 tabular-nums">
+                      {patient.smsDeliveryStatus}
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <div className="text-slate-500">ALTERNATE / EMERGENCY CONTACT</div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-slate-900">
+                        {patient.alternateContact.name} ({patient.alternateContact.relation}) •{' '}
+                        <span className="font-mono tabular-nums">{patient.alternateContact.phone}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={copyAltPhone}
+                        className="inline-flex items-center gap-1 rounded-sm border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        {copiedAltPhone ? (
+                          <>
+                            <Check className="h-3 w-3 text-emerald-700" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            Copy
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -333,35 +432,23 @@ export function PatientDetail({
               <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">INCISION / PERINEUM</div>
-                  <div className="font-bold text-slate-900">
-                    {patient.id === 'PT-1041' && patient.status !== 'GREEN'
-                      ? 'Patient-reported: Worsening pain'
-                      : patient.id === 'PT-1042'
-                        ? 'Patient-reported: Worsening perineal pain'
-                        : patient.delivery === 'OASIS 3rd'
-                          ? '3rd-degree repair'
-                          : 'Patient-reported: Intact / no drainage'}
-                  </div>
+                  <div className="font-bold text-slate-900">{incisionCheckpoint}</div>
                 </div>
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">LOCHIA / BLEEDING</div>
-                  <div className="font-bold text-slate-900">
-                    {patient.id === 'PT-1042'
-                      ? 'Patient-reported: Foul odour'
-                      : 'Patient-reported: Normal, no foul odour'}
-                  </div>
+                  <div className="font-bold text-slate-900">{lochiaCheckpoint}</div>
                 </div>
                 <div className="border border-slate-200 p-2">
-                  <div className="text-slate-500">ANALGESIC WINDOW</div>
-                  <div className="font-bold text-slate-900">{doc.vitals.antipyretic}</div>
+                  <div className="text-slate-500">SYSTEMIC SIGNS</div>
+                  <div className="font-bold text-slate-900">{systemicSigns}</div>
                 </div>
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">TEMP TREND</div>
-                  <div className="font-bold text-slate-900">
+                  <div className="font-mono font-bold text-slate-900 tabular-nums">
                     {patient.tempTrend ??
                       (patient.temp !== null
                         ? `PPD ${patient.postpartumDay}: ${patient.temp.toFixed(1)}°C`
-                        : 'SYSTEMIC SIGNS: None reported')}
+                        : 'No reply today')}
                   </div>
                 </div>
               </div>
@@ -412,7 +499,7 @@ export function PatientDetail({
             </div>
 
             <div className="border-t border-slate-200 pt-2 text-[10px] text-slate-500">
-              Auto-formatted from SMS telemetry for nurse review. Descriptive
+              Auto-formatted from SMS check-ins for nurse review. Descriptive
               only — not a medical diagnosis. Triage classification is
               deterministic; clinical judgement remains with the attending team.
               PHIPA-Aware | Local Data Sovereignty | Mock Demo Data Only.

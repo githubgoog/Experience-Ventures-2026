@@ -76,13 +76,13 @@ export function getTranslatedTemplate(t: VerifiedTemplate, language: string): { 
 export function getThread(p: Patient): ThreadMsg[] {
   const greetingNative: Record<string, string> = {
     Tigrinya:
-      'Companion Loop ናይ ሆስፒታል ምርመራ። ጽቡቕ እንተሃሊኺ 1፡ ስክፍታ እንተሃልዩኪ 2፡ ሕቶ ንምሕታት 4 ጸሓፊ። ንህጹጽ ኩነታት ናብ 911 ደውሊ።',
+      'Companion Loop ናይ ሆስፒታል ምርመራ። ጽቡቕ እንተሃሊኺ 1፡ ስክፍታ እንተሃልዩኪ 2፡ ሕቶ ንምሕታት 4 ጸሓፊ። ንህጹጽ ኩነታት ናብ 911 ደውሊ። ንምቁራጽ STOP ጸሓፊ።',
     Arabic:
-      'متابعة Companion Loop من المستشفى. أرسلي 1 إذا كنتِ بخير، 2 إذا كان لديكِ قلق، أو 4 لطرح سؤال. للحالات الطارئة اتصلي بـ 911.',
+      'متابعة Companion Loop من المستشفى. أرسلي 1 إذا كنتِ بخير، 2 إذا كان لديكِ قلق، أو 4 لطرح سؤال. للحالات الطارئة اتصلي بـ 911. لإلغاء الاشتراك أرسلي STOP.',
     Spanish:
-      'Chequeo hospitalario de Companion Loop. Responda 1 si se siente bien, 2 si tiene molestias o 4 para hacer una pregunta. Para emergencias, llame al 911.',
+      'Chequeo hospitalario de Companion Loop. Responda 1 si se siente bien, 2 si tiene molestias o 4 para hacer una pregunta. Para emergencias, llame al 911. Responda STOP para cancelar.',
     Somali:
-      'Hubinta isbitaalka ee Companion Loop. Ku jawaab 1 haddii aad fiican tahay, 2 haddii aad qabto walaac, ama 4 si aad su’aal u weydiiso. Xaaladaha degdegga ah wac 911.',
+      'Hubinta isbitaalka ee Companion Loop. Ku jawaab 1 haddii aad fiican tahay, 2 haddii aad qabto walaac, ama 4 si aad su’aal u weydiiso. Xaaladaha degdegga ah wac 911. Ku jawaab STOP si aad uga baxdo.',
   }
 
   const base: ThreadMsg[] = [
@@ -90,7 +90,7 @@ export function getThread(p: Patient): ThreadMsg[] {
       from: 'system',
       time: 'PPD 2 09:00',
       native: greetingNative[p.language],
-      text: 'Companion Loop hospital check-in. Reply 1 if you feel well, 2 if you have concerns, or 4 to ask a question. For emergencies, call 911.',
+      text: 'Companion Loop hospital check-in. Reply 1 if you feel well, 2 if you have concerns, or 4 to ask a question. For emergencies, call 911. Reply STOP to opt out.',
     },
     { from: 'patient', time: 'PPD 2 09:12', text: '1' },
   ]
@@ -218,8 +218,8 @@ export function getThread(p: Patient): ThreadMsg[] {
         from: 'system',
         time: 'PPD 3 08:00',
         native:
-          'Hubinta isbitaalka ee Companion Loop. Ku jawaab 1 haddii aad fiican tahay, 2 haddii aad qabto walaac, ama 4 si aad su’aal u weydiiso. Xaaladaha degdegga ah wac 911.',
-        text: 'Companion Loop hospital check-in. Reply 1 if you feel well, 2 if you have concerns, or 4 to ask a question. For emergencies, call 911.',
+          'Hubinta isbitaalka ee Companion Loop. Ku jawaab 1 haddii aad fiican tahay, 2 haddii aad qabto walaac, ama 4 si aad su’aal u weydiiso. Xaaladaha degdegga ah wac 911. Ku jawaab STOP si aad uga baxdo.',
+        text: 'Companion Loop hospital check-in. Reply 1 if you feel well, 2 if you have concerns, or 4 to ask a question. For emergencies, call 911. Reply STOP to opt out.',
       },
       {
         from: 'system',
@@ -252,19 +252,24 @@ export function getThread(p: Patient): ThreadMsg[] {
 export function getClinicalDocument(p: Patient): ClinicalDocument {
   if (p.id === 'PT-1052' || p.id === 'PT-1044') {
     const tempStr = p.temp !== null ? `${p.temp.toFixed(1)}°C` : '—'
+    const isJessica = p.id === 'PT-1044'
     return {
-      title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+      title: 'POST-DISCHARGE TRIAGE CLINICAL SUMMARY',
       chiefComplaint: `Temperature ${tempStr} (>= 39.0°C emergency threshold) reported via SMS check-in.`,
       sbar: {
-        situation: `PPD ${p.postpartumDay} (${p.delivery}) reporting temperature ${tempStr} with chills.`,
+        situation: isJessica
+          ? `PPD ${p.postpartumDay} (${p.delivery}) reporting temperature ${tempStr} with shaking chills and wound redness/drainage.`
+          : `PPD ${p.postpartumDay} (${p.delivery}) reporting temperature ${tempStr} with chills.`,
         background: `Discharged with standard post-discharge surveillance (${p.prescribedMed}). No antipyretic intake reported in the last 6 hours.`,
         assessment: `Meets >= 39.0°C critical escalation criteria. Requires immediate clinician evaluation.`,
-        recommendation: `Automated 911/ED directive issued to patient. RN to confirm emergency contact immediately via desk phone${p.language !== 'English' ? ` (${p.language} Lingotec OPI required)` : ''}.`,
+        recommendation: isJessica
+          ? 'Automated 911/ED directive issued. RN to call patient immediately via desk phone to confirm 911/ED transit and notify on-call OB.'
+          : 'Automated 911/ED directive issued. RN to call patient immediately via desk phone (Arabic Lingotec OPI required) to confirm 911/ED transit and notify on-call OB.',
       },
       vitals: {
         temp: `${tempStr} (Critical >= 39.0°C)`,
         antipyretic: 'None reported in last 6h',
-        symptoms: p.id === 'PT-1052' ? 'Chills / rigors reported' : 'Chills + wound redness/drainage',
+        symptoms: isJessica ? 'Chills + wound redness/drainage' : 'Chills / rigors reported',
         lastContact: p.lastCheckIn,
       },
       communicationPlan:
@@ -276,7 +281,7 @@ export function getClinicalDocument(p: Patient): ClinicalDocument {
 
   if (p.id === 'PT-1041' && p.status !== 'GREEN') {
     return {
-      title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+      title: 'POST-DISCHARGE TRIAGE CLINICAL SUMMARY',
       chiefComplaint: 'Low-grade temperature (37.6°C) on recent acetaminophen with worsening pain and chills.',
       sbar: {
         situation: 'PPD 4 Post-C-Section reporting 37.6°C, worsening surgical wound pain, and shaking chills.',
@@ -296,7 +301,7 @@ export function getClinicalDocument(p: Patient): ClinicalDocument {
 
   if (p.id === 'PT-1042') {
     return {
-      title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+      title: 'POST-DISCHARGE TRIAGE CLINICAL SUMMARY',
       chiefComplaint: 'Isolated temperature 38.2°C with worsening perineal pain and foul lochia reported on PPD 2.',
       sbar: {
         situation: 'PPD 2 Spontaneous Vaginal Delivery reporting 38.2°C, worsening perineal pain, and foul-smelling lochia.',
@@ -314,28 +319,28 @@ export function getClinicalDocument(p: Patient): ClinicalDocument {
     }
   }
 
-  if (p.id === 'PT-1043') {
+  if (p.id === 'PT-1043' || p.status === 'AMBER') {
     return {
-      title: 'POSTPARTUM TELEMETRY & OUTREACH SUMMARY',
-      chiefComplaint: 'No patient response to scheduled PPD 3 SMS check-in (8-hour Admin outreach flag).',
+      title: 'POST-DISCHARGE OUTREACH SUMMARY',
+      chiefComplaint: `No patient response to scheduled PPD ${p.postpartumDay} SMS check-in (8-hour Admin outreach flag).`,
       sbar: {
-        situation: 'PPD 3 Spontaneous Vaginal Delivery with no SMS reply after initial prompt (08:00) and nudge (12:00).',
+        situation: `PPD ${p.postpartumDay} (${p.delivery}) with no SMS reply after initial prompt (08:00) and nudge (12:00).`,
         background: 'Enrolled in automated SMS surveillance. No clinical warning signs reported prior.',
         assessment: 'Administrative outreach gap — not a clinical escalation.',
-        recommendation: 'Unit Clerk / Admin courtesy outreach or re-send SMS prompt in Somali.',
+        recommendation: `Unit Clerk / Admin courtesy outreach or re-send SMS prompt in ${p.language}.`,
       },
       vitals: {
-        temp: 'Not recorded',
-        antipyretic: 'Unknown',
+        temp: 'Not recorded today',
+        antipyretic: 'Unknown (No reply today)',
         symptoms: 'No response',
         lastContact: p.lastCheckIn,
       },
-      communicationPlan: 'Primary language: Somali. Bridge Lingotec OPI if placing courtesy outreach call.',
+      communicationPlan: `Primary language: ${p.language}. Bridge Lingotec OPI if placing courtesy outreach call.`,
     }
   }
 
   return {
-    title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+    title: 'POST-DISCHARGE TRIAGE CLINICAL SUMMARY',
     chiefComplaint: 'Routine scheduled post-discharge SMS check-in.',
     sbar: {
       situation: `PPD ${p.postpartumDay} (${p.delivery}) completed scheduled check-in.`,
@@ -375,7 +380,7 @@ export function getLiveClinicalDocument(p: Patient, a: Alert): ClinicalDocument 
   const symptoms = a.telemetry.filter((t) => !/temp|antipyretic/i.test(t))
   const received = new Date(a.raisedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   return {
-    title: 'POSTPARTUM TELEMETRY & TRIAGE CLINICAL SUMMARY',
+    title: 'POST-DISCHARGE TRIAGE CLINICAL SUMMARY',
     chiefComplaint: a.reason ?? a.sbar?.assessment ?? a.summary ?? 'Live SMS alert',
     sbar: a.sbar ?? {
       situation: a.message ? `Patient reported via SMS: "${a.message}"` : (a.summary ?? '—'),

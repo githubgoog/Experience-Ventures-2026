@@ -216,47 +216,31 @@ export function ProfileMenu({
                 />
               </label>
 
-              <div className="flex items-center justify-between border border-slate-200 p-2.5">
+              <div className="flex items-center justify-between border border-slate-200 bg-slate-50 p-2.5">
                 <span className="flex items-center gap-2 font-semibold text-slate-800">
                   <Clock className="h-3.5 w-3.5 text-slate-500" />
                   Workstation Auto-Lock
                 </span>
-                <select
-                  value={prefs.autoLockMinutes}
-                  onChange={(e) =>
-                    onChangePrefs({
-                      ...prefs,
-                      autoLockMinutes: Number(e.target.value) as 5 | 15 | 30,
-                    })
-                  }
-                  className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs"
-                >
-                  <option value={5}>5 minutes</option>
-                  <option value={15}>15 minutes (Standard)</option>
-                  <option value={30}>30 minutes</option>
-                </select>
+                <input
+                  type="text"
+                  disabled
+                  readOnly
+                  value="2 minutes (Enforced by Hospital IT)"
+                  className="w-56 cursor-not-allowed rounded-sm border border-slate-300 bg-slate-100 px-2 py-1 text-right text-xs font-medium text-slate-600"
+                />
               </div>
 
-              <div className="flex items-center justify-between border border-slate-200 p-2.5">
+              <div className="flex items-center justify-between border border-slate-200 bg-slate-50 p-2.5">
                 <span className="font-semibold text-slate-800">
                   Default Interpreter Routing
                 </span>
-                <select
-                  value={prefs.interpreterNetwork}
-                  onChange={(e) =>
-                    onChangePrefs({
-                      ...prefs,
-                      interpreterNetwork: e.target
-                        .value as ProfilePreferences['interpreterNetwork'],
-                    })
-                  }
-                  className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-xs"
-                >
-                  <option value="WRHN Lingotec">WRHN Lingotec</option>
-                  <option value="Hospital Phone Pool">
-                    Hospital Phone Pool
-                  </option>
-                </select>
+                <input
+                  type="text"
+                  disabled
+                  readOnly
+                  value="WRHN Lingotec (Site Default)"
+                  className="w-56 cursor-not-allowed rounded-sm border border-slate-300 bg-slate-100 px-2 py-1 text-right text-xs font-medium text-slate-600"
+                />
               </div>
             </div>
 

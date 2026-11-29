@@ -1,18 +1,29 @@
 export type Status = 'GREEN' | 'YELLOW' | 'AMBER' | 'RED'
 
+export interface AlternateContact {
+  name: string
+  relation: string
+  phone: string
+}
+
 export interface Patient {
   id: string
   name: string
+  dob: string
   phone: string
   delivery: string
   postpartumDay: number
   language: string
+  allergies: string
+  riskFactors: string
   prescribedMed: string
-  callbackPreference: 'Requested: Call Now' | 'Call in 1 Hour'
+  callbackPreference: 'Requested: Call Now' | 'Call in 1 Hour' | 'Not set (No reply)'
+  smsDeliveryStatus: string
+  consentTimestamp: string
+  alternateContact: AlternateContact
   lastCheckIn: string
   temp: number | null
   tempTrend?: string
-  dob?: string
   status: Status
 }
 

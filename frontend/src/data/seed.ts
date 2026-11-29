@@ -1,5 +1,75 @@
 import type { Alert, Patient } from '../types'
 
+const DOBS = [
+  '1996-04-12',
+  '1994-08-23',
+  '1992-11-05',
+  '1995-02-19',
+  '1998-07-14',
+  '1993-05-30',
+  '1991-09-08',
+  '1997-01-27',
+  '1995-12-03',
+  '1990-06-15',
+  '1999-03-22',
+  '1993-10-11',
+  '1996-08-01',
+  '1992-04-18',
+  '1997-11-29',
+  '1994-02-07',
+  '1991-07-25',
+  '1998-09-16',
+]
+
+const ALT_NAMES = [
+  'Dawit T.',
+  'Carlos G.',
+  'Hassan K.',
+  'Mark L.',
+  'Omar K.',
+  'Daniel M.',
+  'Lucas D.',
+  'Rohan S.',
+  'Kevin L.',
+  'Youssef B.',
+  'Ryan R.',
+  'Tariq H.',
+  'Samuel O.',
+  'Bereket W.',
+  'Mateo V.',
+  'Paolo N.',
+  'Julien P.',
+  'Eric C.',
+]
+
+const DEFAULT_RISKS = [
+  'G1P1 • Emergency C/S • PROM >18h',
+  'G2P2 • SVD • 2nd-degree laceration',
+  'G3P3 • Uncomplicated SVD • GBS+',
+  'G1P1 • Primary C/S • GDM',
+  'G2P2 • Uncomplicated SVD',
+  'G1P1 • SVD • OASIS 3rd-degree repair',
+  'G2P2 • Scheduled C/S',
+  'G1P1 • Uncomplicated SVD',
+  'G1P1 • Scheduled C/S',
+  'G3P2 • Uncomplicated SVD • GBS+',
+  'G2P2 • Scheduled C/S',
+  'G2P2 • SVD • OASIS 3rd-degree repair',
+  'G1P1 • Uncomplicated SVD',
+  'G2P2 • Scheduled C/S',
+  'G1P1 • Uncomplicated SVD • GBS+',
+  'G2P1 • Scheduled C/S',
+  'G1P1 • Uncomplicated SVD',
+  'G1P1 • Scheduled C/S',
+]
+
+function consentDateForPpd(ppd: number, n: number): string {
+  const day = Math.max(15, 29 - ppd)
+  const hr = (11 + (n % 6)).toString().padStart(2, '0')
+  const min = ((n * 10) % 60).toString().padStart(2, '0')
+  return `Verified Nov ${day}, ${hr}:${min} (Revocable via STOP)`
+}
+
 // MOCK DEMO DATA ONLY — no real patients. Replaced by the backend census when live.
 const P = (
   n: number,
@@ -14,21 +84,41 @@ const P = (
 ): Patient => ({
   id: `PT-${1040 + n}`,
   name,
+  dob: DOBS[n - 1] ?? '1995-05-15',
   phone: `(519) 555-01${(40 + n).toString().padStart(2, '0')}`,
   delivery,
   postpartumDay,
   language,
+  allergies: n === 2 || n === 12 ? 'Penicillin (Rash)' : 'NKDA',
+  riskFactors: DEFAULT_RISKS[n - 1] ?? 'G1P1 • Uncomplicated SVD',
   prescribedMed:
     delivery === 'C-Section'
       ? 'Rx: Acetaminophen 500mg PO QID'
       : delivery === 'OASIS 3rd'
         ? 'Rx: Ibuprofen 400mg PO PRN'
         : 'Rx: Acetaminophen 500mg PO PRN',
-  callbackPreference: status === 'RED' ? 'Requested: Call Now' : 'Call in 1 Hour',
+  callbackPreference:
+    status === 'AMBER'
+      ? 'Not set (No reply)'
+      : status === 'RED'
+        ? 'Requested: Call Now'
+        : 'Call in 1 Hour',
+  smsDeliveryStatus:
+    status === 'AMBER'
+      ? 'Delivered (2 attempts: 08:00, 12:00) • No reply'
+      : `Delivered • Replied ${lastCheckIn}`,
+  consentTimestamp: consentDateForPpd(postpartumDay, n),
+  alternateContact: {
+    name: ALT_NAMES[n - 1] ?? 'Emergency Contact',
+    relation: 'Spouse',
+    phone: `(519) 555-01${(80 + n).toString().padStart(2, '0')}`,
+  },
   lastCheckIn,
   temp,
   tempTrend:
-    temp !== null ? `PPD ${Math.max(1, postpartumDay - 2)}: 36.6°C → PPD ${postpartumDay}: ${temp.toFixed(1)}°C` : undefined,
+    temp !== null
+      ? `PPD ${Math.max(1, postpartumDay - 2)}: 36.6°C → PPD ${postpartumDay}: ${temp.toFixed(1)}°C`
+      : undefined,
   status,
   ...extra,
 })
@@ -41,18 +131,25 @@ const OASIS = 'OASIS 3rd'
 export const SEED_PATIENTS: Patient[] = [
   P(1, 'Selam T.', CS, 4, 'Tigrinya', 'Today 08:30 AM', 36.6, 'GREEN', {
     dob: '1996-04-12',
+    riskFactors: 'G1P1 • Emergency C/S • PROM >18h',
     callbackPreference: 'Requested: Call Now',
     tempTrend: 'PPD 2: 36.6°C → PPD 4: 36.6°C',
   }),
   P(2, 'Maria G.', SVD, 2, 'Spanish', 'Today 10:14 AM', 38.2, 'YELLOW', {
+    allergies: 'Penicillin (Rash)',
+    riskFactors: 'G2P2 • SVD • 2nd-degree laceration',
     callbackPreference: 'Call in 1 Hour',
     tempTrend: 'PPD 1: 36.8°C → PPD 2: 38.2°C (+1.4°C)',
   }),
   P(3, 'Amina K.', SVD, 3, 'Somali', 'Yesterday 06:00 PM', null, 'AMBER', {
-    callbackPreference: 'Call in 1 Hour',
-    tempTrend: 'PPD 1: 36.7°C → PPD 3: No reply',
+    riskFactors: 'G3P3 • Uncomplicated SVD • GBS+',
+    callbackPreference: 'Not set (No reply)',
+    smsDeliveryStatus: 'Delivered (2 attempts: 08:00, 12:00) • No reply',
+    alternateContact: { name: 'Hassan K.', relation: 'Spouse', phone: '(519) 555-0199' },
+    tempTrend: 'PPD 1: 36.7°C → PPD 3: No reply today',
   }),
   P(4, 'Jessica L.', CS, 7, 'English', 'Today 10:16 AM', 39.4, 'RED', {
+    riskFactors: 'G1P1 • Primary C/S • GDM',
     callbackPreference: 'Requested: Call Now',
     prescribedMed: 'Rx: Acetaminophen 500mg PO PRN',
     tempTrend: 'PPD 2: 36.6°C → PPD 7: 39.4°C (+2.8°C)',
@@ -65,6 +162,8 @@ export const SEED_PATIENTS: Patient[] = [
   P(10, 'Aisha B.', SVD, 7, 'Arabic', 'Today 09:38 AM', 36.8),
   P(11, 'Emily R.', CS, 4, 'English', 'Today 10:14 AM', 36.7),
   P(12, 'Nadia H.', OASIS, 7, 'Arabic', 'Today 10:22 AM', 39.2, 'RED', {
+    allergies: 'Penicillin (Rash)',
+    riskFactors: 'G2P2 • SVD • OASIS 3rd-degree repair',
     callbackPreference: 'Requested: Call Now',
     tempTrend: 'PPD 2: 36.7°C → PPD 7: 39.2°C (+2.5°C)',
   }),
@@ -94,13 +193,13 @@ export const SEED_ALERTS: Alert[] = [
     ],
     sbar: {
       situation:
-        'PPD 7 C-Section reporting 39.4°C with shaking chills and incision redness with drainage.',
+        'PPD 7 (C-Section) reporting temperature 39.4°C with shaking chills and wound redness/drainage.',
       background:
         'Primary C-section. No antipyretic reported in the last 6 hours, so reading is unmasked.',
       assessment:
         'Temperature >= 39.0°C meets critical RED escalation threshold with systemic and wound flags reported. Requires immediate clinician evaluation.',
       recommendation:
-        'Immediate nurse call. Confirm patient is en route to ED or calling 911 per protocol. Notify on-call OB.',
+        'Automated 911/ED directive issued. RN to call patient immediately via desk phone to confirm 911/ED transit and notify on-call OB.',
     },
     primaryAction: { kind: 'courtesy_call', label: 'Confirm ED / 911 Contact' },
     secondaryActions: ['Notify On-Call OB'],
@@ -119,7 +218,8 @@ export const SEED_ALERTS: Alert[] = [
       situation: 'PPD 7 post-OASIS 3rd degree repair reporting 39.2°C with chills.',
       background: 'Spontaneous vaginal delivery with 3rd degree tear. No antipyretic reported in last 6 hours.',
       assessment: 'Temperature at or above the 39.0°C emergency threshold. Needs urgent clinician assessment.',
-      recommendation: 'Patient instructed per protocol to call 911 / go to ER. Nurse to confirm contact immediately. Interpreter required (Arabic).',
+      recommendation:
+        'Automated 911/ED directive issued. RN to call patient immediately via desk phone (Arabic Lingotec OPI required) to confirm 911/ED transit and notify on-call OB.',
     },
     interpreterLanguage: 'Arabic',
     primaryAction: { kind: 'interpreter', label: 'Bridge Arabic Interpreter' },
@@ -163,6 +263,7 @@ export const SEED_ALERTS: Alert[] = [
 export const SELAM_ESCALATION_PATIENT: Patient = {
   ...SEED_PATIENTS[0],
   lastCheckIn: 'Just now',
+  smsDeliveryStatus: 'Delivered • Replied Just now',
   temp: 37.6,
   tempTrend: 'PPD 2: 36.6°C → PPD 4: 37.6°C (+1.0°C on Acetaminophen)',
   status: 'YELLOW',

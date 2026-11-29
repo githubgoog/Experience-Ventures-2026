@@ -2,23 +2,38 @@ export const API_BASE: string = (
   import.meta.env.VITE_API_URL ?? "http://100.117.200.38:5000"
 ).replace(/\/+$/, "");
 export const PATIENT_PHONE = "+15551234567";
-export const POLL_MS = 3000;
+export const POLL_MS = 2000;
 
 // The AI triage can take several seconds; give up well after that.
 export const SEND_TIMEOUT_MS = 30000;
 export const POLL_TIMEOUT_MS = 8000;
 
-export const PATIENT = {
+/** Used until /api/patients answers, and whenever it can't be reached. */
+export const DEFAULT_PATIENT = {
+  id: "PT-1041",
   name: "Selam T.",
-  initials: "ST",
-  mrn: "PT-1041",
-  procedure: "C-section",
-  postpartumDay: 4,
+  phone: PATIENT_PHONE,
+  day: 4,
+  delivery: "C-Section",
   language: "Tigrinya",
 } as const;
 
-export const OPENING_MESSAGE =
-  "Hi Selam, this is your postpartum care check-in. How are you feeling today? Please include your temperature if you have it.";
+export const SELECTED_PATIENT_KEY = "phone_demo_selected_patient";
+export const DAY_PRESETS = [1, 3, 7, 14, 21, 42] as const;
+/** How long to show typing dots waiting for a proactive check-in after a day change. */
+export const PROACTIVE_WAIT_MS = 15000;
+
+export const openingMessage = (name: string) =>
+  `Hi ${name.split(/\s+/)[0] || name}, this is your postpartum care check-in. How are you feeling today? Please include your temperature if you have it.`;
+
+export const initialsOf = (name: string) =>
+  name
+    .replace(/[^\p{L}\s]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
 
 export const QUICK_FILLS = [
   "Can I shower with my stitches?",

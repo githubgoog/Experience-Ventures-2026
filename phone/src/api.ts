@@ -1,10 +1,5 @@
-import {
-  API_BASE,
-  PATIENT_PHONE,
-  POLL_TIMEOUT_MS,
-  SEND_TIMEOUT_MS,
-} from "./config";
-import type { NurseMessage } from "./types";
+import { API_BASE, POLL_TIMEOUT_MS, SEND_TIMEOUT_MS } from "./config";
+import type { PatientRecord, Sender, ThreadMessage } from "./types";
 
 async function fetchWithTimeout(
   url: string,
@@ -18,6 +13,19 @@ async function fetchWithTimeout(
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function postJson(path: string, body: unknown): Promise<void> {
+  const res = await fetchWithTimeout(
+    `${API_BASE}${path}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(body),
+    },
+    POLL_TIMEOUT_MS,
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 /** Extracts the text of the first <Message> in a TwiML response, or null. */
@@ -38,13 +46,13 @@ export function parseTwiml(xml: string): string | null {
  * Resolves with the auto-reply text (or null if the server sent none).
  * Throws on network/CORS errors, timeouts, and non-2xx responses.
  */
-export async function sendInbound(body: string): Promise<string | null> {
+export async function sendInbound(from: string, body: string): Promise<string | null> {
   const res = await fetchWithTimeout(
     `${API_BASE}/api/sms/inbound`,
     {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ From: PATIENT_PHONE, Body: body }),
+      body: new URLSearchParams({ From: from, Body: body }),
     },
     SEND_TIMEOUT_MS,
   );
@@ -52,21 +60,68 @@ export async function sendInbound(body: string): Promise<string | null> {
   return parseTwiml(await res.text());
 }
 
-function isNurseMessage(v: unknown): v is NurseMessage {
+function isPatientRecord(v: unknown): v is PatientRecord {
   if (typeof v !== "object" || v === null) return false;
-  const m = v as Record<string, unknown>;
-  return (
-    (typeof m.id === "string" || typeof m.id === "number") &&
-    typeof m.text === "string" &&
-    typeof m.time === "string"
-  );
+  const p = v as Record<string, unknown>;
+  return typeof p.id === "string" && typeof p.name === "string" && typeof p.phone === "string";
 }
 
-/** Nurse-sent messages for this patient. Throws on any failure. */
-export async function fetchNurseMessages(): Promise<NurseMessage[]> {
-  const params = new URLSearchParams({ from: PATIENT_PHONE });
+/** Every patient on the dashboard. Throws on any failure. */
+export async function fetchPatients(): Promise<PatientRecord[]> {
   const res = await fetchWithTimeout(
-    `${API_BASE}/api/patient/messages?${params}`,
+    `${API_BASE}/api/patients`,
+    { method: "GET", headers: { Accept: "application/json" } },
+    POLL_TIMEOUT_MS,
+  );
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data: unknown = await res.json();
+  const list = (data as { patients?: unknown })?.patients;
+  if (!Array.isArray(list)) throw new Error("Malformed /api/patients response");
+  return list.filter(isPatientRecord).map((p) => ({
+    ...p,
+    day: Number(p.day) || 0,
+    delivery: String(p.delivery ?? ""),
+    language: String(p.language ?? ""),
+  }));
+}
+
+/** Sets the postpartum day; the server then queues a proactive check-in. */
+export function setPatientDay(id: string, day: number): Promise<void> {
+  return postJson(`/api/patients/${encodeURIComponent(id)}/day`, { day });
+}
+
+/** Clears one patient's conversation and day override. */
+export function resetPatient(phone: string): Promise<void> {
+  return postJson("/api/patients/reset", { phone });
+}
+
+const SENDERS: readonly Sender[] = ["patient", "care-team", "nurse"];
+
+function toThreadMessage(v: unknown): ThreadMessage | null {
+  if (typeof v !== "object" || v === null) return null;
+  const m = v as Record<string, unknown>;
+  if (typeof m.id !== "string" && typeof m.id !== "number") return null;
+  if (typeof m.text !== "string" || typeof m.time !== "string") return null;
+  if (!SENDERS.includes(m.sender as Sender)) return null;
+  return {
+    id: String(m.id),
+    sender: m.sender as Sender,
+    text: m.text,
+    time: m.time,
+    proactive: m.proactive === true,
+  };
+}
+
+const timeOf = (t: string) => {
+  const ms = Date.parse(t);
+  return Number.isNaN(ms) ? 0 : ms;
+};
+
+/** Full conversation for one phone number, oldest first. Throws on any failure. */
+export async function fetchThread(phone: string): Promise<ThreadMessage[]> {
+  const params = new URLSearchParams({ from: phone });
+  const res = await fetchWithTimeout(
+    `${API_BASE}/api/patient/thread?${params}`,
     { method: "GET", headers: { Accept: "application/json" } },
     POLL_TIMEOUT_MS,
   );
@@ -75,7 +130,7 @@ export async function fetchNurseMessages(): Promise<NurseMessage[]> {
   const list = (data as { messages?: unknown })?.messages;
   if (!Array.isArray(list)) return [];
   return list
-    .filter(isNurseMessage)
-    .map((m) => ({ ...m, id: String(m.id) }))
-    .sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+    .map(toThreadMessage)
+    .filter((m): m is ThreadMessage => m !== null)
+    .sort((a, b) => timeOf(a.time) - timeOf(b.time));
 }

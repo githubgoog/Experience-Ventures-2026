@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { PATIENT, QUICK_FILLS } from "../config";
+import { QUICK_FILLS, initialsOf } from "../config";
 import type { ConnectionState, Message } from "../types";
 import Bubble from "./Bubble";
 import QuickChips from "./QuickChips";
 import TypingIndicator from "./TypingIndicator";
 
 interface Props {
+  patientName: string;
+  postpartumDay: number;
+  /** Replaces "Postpartum Day N" under the name when set. */
+  subtitle?: string;
   messages: Message[];
   typing: boolean;
   connection: ConnectionState;
@@ -51,7 +55,7 @@ function StatusBar({ connection }: { connection: ConnectionState }) {
   );
 }
 
-function Header() {
+function Header({ name, subtitle }: { name: string; subtitle: string }) {
   return (
     <div className="relative shrink-0 border-b border-black/10 bg-[#F6F6F6]/95 pb-2 pt-1 backdrop-blur">
       <button
@@ -65,21 +69,21 @@ function Header() {
       </button>
       <div className="flex flex-col items-center">
         <div className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-gradient-to-b from-[#A5ABB8] to-[#858A96] text-[20px] font-medium text-white">
-          {PATIENT.initials}
+          {initialsOf(name)}
         </div>
         <div className="mt-1 flex items-center text-[12px] text-black">
-          {PATIENT.name}
+          {name}
           <svg width="6" height="10" viewBox="0 0 6 10" className="ml-1 text-[#8E8E93]" aria-hidden>
             <path d="m1 1 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
         </div>
-        <div className="text-[10.5px] text-[#8E8E93]">Postpartum Day {PATIENT.postpartumDay}</div>
+        <div className="text-[10.5px] text-[#8E8E93]">{subtitle}</div>
       </div>
     </div>
   );
 }
 
-export default function Phone({ messages, typing, connection, onSend, onRetry }: Props) {
+export default function Phone({ patientName, postpartumDay, subtitle, messages, typing, connection, onSend, onRetry }: Props) {
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -103,10 +107,11 @@ export default function Phone({ messages, typing, connection, onSend, onRetry }:
     inputRef.current?.focus();
   }
 
-  const firstTime = messages[0]?.time;
-  const dayLabel = firstTime
-    ? `Today ${new Date(firstTime).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
-    : "Today";
+  const firstTime = messages[0] ? new Date(messages[0].time) : null;
+  const dayLabel =
+    firstTime && !Number.isNaN(firstTime.getTime())
+      ? `Today ${firstTime.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+      : "Today";
 
   return (
     <div className="relative h-[min(800px,calc(100vh-72px))] w-[390px] shrink-0 rounded-[52px] bg-[#1c1c1e] p-[8px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.45),0_0_0_1px_rgba(0,0,0,0.6)]">
@@ -117,7 +122,7 @@ export default function Phone({ messages, typing, connection, onSend, onRetry }:
         <div className="shrink-0 bg-[#F6F6F6]">
           <StatusBar connection={connection} />
         </div>
-        <Header />
+        <Header name={patientName} subtitle={subtitle ?? `Postpartum Day ${postpartumDay}`} />
 
         <div className="no-scrollbar flex-1 overflow-y-auto px-3 pb-3" aria-live="polite">
           <div className="pb-1 pt-3 text-center text-[11px] font-medium text-[#8E8E93]">

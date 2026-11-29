@@ -9,6 +9,8 @@ import TypingIndicator from "./TypingIndicator";
 interface Props {
   patientName: string;
   postpartumDay: number;
+  /** Replaces "Postpartum Day N" under the name when set. */
+  subtitle?: string;
   messages: Message[];
   typing: boolean;
   connection: ConnectionState;
@@ -53,7 +55,7 @@ function StatusBar({ connection }: { connection: ConnectionState }) {
   );
 }
 
-function Header({ name, day }: { name: string; day: number }) {
+function Header({ name, subtitle }: { name: string; subtitle: string }) {
   return (
     <div className="relative shrink-0 border-b border-black/10 bg-[#F6F6F6]/95 pb-2 pt-1 backdrop-blur">
       <button
@@ -75,13 +77,13 @@ function Header({ name, day }: { name: string; day: number }) {
             <path d="m1 1 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
         </div>
-        <div className="text-[10.5px] text-[#8E8E93]">Postpartum Day {day}</div>
+        <div className="text-[10.5px] text-[#8E8E93]">{subtitle}</div>
       </div>
     </div>
   );
 }
 
-export default function Phone({ patientName, postpartumDay, messages, typing, connection, onSend, onRetry }: Props) {
+export default function Phone({ patientName, postpartumDay, subtitle, messages, typing, connection, onSend, onRetry }: Props) {
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -120,7 +122,7 @@ export default function Phone({ patientName, postpartumDay, messages, typing, co
         <div className="shrink-0 bg-[#F6F6F6]">
           <StatusBar connection={connection} />
         </div>
-        <Header name={patientName} day={postpartumDay} />
+        <Header name={patientName} subtitle={subtitle ?? `Postpartum Day ${postpartumDay}`} />
 
         <div className="no-scrollbar flex-1 overflow-y-auto px-3 pb-3" aria-live="polite">
           <div className="pb-1 pt-3 text-center text-[11px] font-medium text-[#8E8E93]">

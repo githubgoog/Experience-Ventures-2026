@@ -5,11 +5,13 @@ import {
   POLL_MS,
   PROACTIVE_WAIT_MS,
   SELECTED_PATIENT_KEY,
+  TEST_CONTACT,
   openingMessage,
 } from "./config";
 import ControlPanel from "./components/ControlPanel";
 import type { PatientsStatus } from "./components/ControlPanel";
 import Phone from "./components/Phone";
+import SafetyTestCard from "./components/SafetyTestCard";
 import type { ConnectionState, Message, PatientRecord, ThreadMessage } from "./types";
 
 const uid = () =>
@@ -76,6 +78,10 @@ export default function App() {
   const [fallback, setFallback] = useState<PatientRecord>({ ...DEFAULT_PATIENT });
   const [selectedId, setSelectedId] = useState<string>(readStoredId);
   const [notice, setNotice] = useState<string | null>(null);
+  // Acting as the safety-test number instead of a dashboard patient (not persisted).
+  const [testActive, setTestActive] = useState(false);
+  // The test number's last text came back with no reply.
+  const [testIgnored, setTestIgnored] = useState(false);
 
   const selected: PatientRecord = useMemo(() => {
     if (patients?.length) {
@@ -87,7 +93,7 @@ export default function App() {
     }
     return fallback;
   }, [patients, selectedId, fallback]);
-  const phone = selected.phone;
+  const phone = testActive ? TEST_CONTACT.phone : selected.phone;
 
   const scan = useCallback(async (quiet = false) => {
     if (!quiet) setPatientsStatus("loading");
@@ -165,7 +171,8 @@ export default function App() {
           stopWaitingForCheckIn();
         }
       } catch (err) {
-        console.warn("fetchThread failed:", err);
+        // The test number has no record; a failed poll for it isn't worth a console entry.
+        if (phone !== TEST_CONTACT.phone) console.warn("fetchThread failed:", err);
         if (!cancelled && myEpoch === epoch.current) setConnection("error");
       } finally {
         inFlight = false;
@@ -191,11 +198,15 @@ export default function App() {
   const deliver = useCallback(
     async (id: string, text: string) => {
       const myEpoch = epoch.current;
+      const isTest = phone === TEST_CONTACT.phone;
+      if (isTest) setTestIgnored(false);
       setPending((n) => n + 1);
       try {
-        await sendInbound(phone, text);
+        const reply = await sendInbound(phone, text);
         if (myEpoch !== epoch.current) return;
         setConnection("ok");
+        // Never fabricate a reply bubble: an empty reply for the unknown number is the point of the test.
+        if (isTest && !reply) setTestIgnored(true);
         // The reply lands in the server thread; pull it now rather than waiting a tick.
         setOptimistic((prev) => prev.map((m) => (m.id === id ? { ...m, status: "delivered" as const } : m)));
         await pollNow.current();
@@ -235,16 +246,26 @@ export default function App() {
   );
 
   function selectPatient(id: string) {
-    if (id === selected.id) return;
+    if (id === selected.id && !testActive) return;
     setNotice(null);
     clearLocalThread();
+    setTestActive(false);
+    setTestIgnored(false);
     setSelectedId(id);
     storeId(id);
   }
 
+  function actAsTestContact() {
+    if (testActive) return;
+    setNotice(null);
+    clearLocalThread();
+    setTestActive(true);
+    setTestIgnored(false);
+  }
+
   async function changeDay(day: number) {
     const target = selected;
-    if (day < 1 || day === target.day) return;
+    if (testActive || day < 1 || day === target.day) return;
     setNotice(null);
     const previous = target.day;
     patchDay(target.id, day);
@@ -273,6 +294,12 @@ export default function App() {
 
   async function reset() {
     setNotice(null);
+    if (testActive) {
+      // No server record to reset for the test number; just start its chat over locally.
+      clearLocalThread();
+      setTestIgnored(false);
+      return;
+    }
     try {
       await resetPatient(phone);
     } catch (err) {
@@ -294,20 +321,23 @@ export default function App() {
     }));
     const local: Message[] = optimistic.map(({ baseline: _b, ...m }) => m);
     const intro: Message[] =
-      threadReady && server.length === 0
+      !testActive && threadReady && server.length === 0
         ? [{ id: `intro-${phone}`, sender: "care-team", text: openingMessage(selected.name), time: "" }]
         : [];
     return [...intro, ...fromServer, ...local];
-  }, [server, optimistic, threadReady, phone, selected.name]);
+  }, [server, optimistic, threadReady, phone, selected.name, testActive]);
 
   return (
     <main className="flex min-h-full flex-col items-center justify-center gap-6 px-4 py-6 font-sans min-[1100px]:items-start min-[1100px]:px-0">
       {/* Centered on wide screens; slides left only when it would come within 96px of the pinned panel
           (32px right margin + 380px panel + 96px gap + 390px phone = 898px). */}
-      <div className="shrink-0 min-[1100px]:ml-[min(calc(50vw-195px),calc(100vw-898px))]">
+      <div className="flex shrink-0 flex-col items-center gap-6 min-[1100px]:ml-[min(calc(50vw-195px),calc(100vw-898px))]">
+      {/* Stacks above the phone; pinned to the left edge once there is room beside it. */}
+      <SafetyTestCard active={testActive} ignored={testIgnored} onActivate={actAsTestContact} />
       <Phone
-        patientName={selected.name}
+        patientName={testActive ? TEST_CONTACT.name : selected.name}
         postpartumDay={selected.day}
+        subtitle={testActive ? "Unknown number" : undefined}
         messages={messages}
         typing={pending > 0 || awaitingCheckIn}
         connection={connection}
@@ -321,6 +351,7 @@ export default function App() {
         selected={selected}
         dayBusy={awaitingCheckIn}
         notice={notice}
+        testActive={testActive}
         onScan={() => void scan()}
         onSelect={selectPatient}
         onSetDay={(d) => void changeDay(d)}

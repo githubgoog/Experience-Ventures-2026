@@ -10,6 +10,8 @@ interface Props {
   selected: PatientRecord;
   dayBusy: boolean;
   notice: string | null;
+  /** The safety-test contact is active: no patient row is selected and there is no record to show. */
+  testActive: boolean;
   onScan: () => void;
   onSelect: (id: string) => void;
   onSetDay: (day: number) => void;
@@ -56,7 +58,7 @@ function fileFields(record: PatientRecord): [string, string][] {
   return keys.map((k) => [humanize(k), formatValue(record[k])]);
 }
 
-function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+export function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -74,6 +76,7 @@ export default function ControlPanel({
   selected,
   dayBusy,
   notice,
+  testActive,
   onScan,
   onSelect,
   onSetDay,
@@ -114,7 +117,7 @@ export default function ControlPanel({
         {patients && patients.length > 0 ? (
           <ul className="-mx-1 flex flex-col">
             {patients.map((p) => {
-              const active = p.id === selected.id;
+              const active = !testActive && p.id === selected.id;
               return (
                 <li key={p.id}>
                   <button
@@ -158,39 +161,40 @@ export default function ControlPanel({
       </Card>
 
       <Card title="Postpartum day">
-        <div className="flex items-center gap-2">
+        {testActive && <p className="mb-2 text-[13px] text-[#6e6e73]">No record on file</p>}
+        <div className={`flex items-center gap-2 ${testActive ? "pointer-events-none opacity-40" : ""}`} aria-disabled={testActive}>
           <button
             type="button"
             className={stepBtn}
             aria-label="Previous day"
-            disabled={dayBusy || day <= 1}
+            disabled={testActive || dayBusy || day <= 1}
             onClick={() => onSetDay(day - 1)}
           >
             −
           </button>
           <div className="flex-1 text-center">
-            <div className="text-[22px] font-semibold tabular-nums leading-tight">Day {day}</div>
-            <div className="text-[11px] text-[#6e6e73]">{dayBusy ? "Waiting for check-in…" : selected.name}</div>
+            <div className="text-[22px] font-semibold tabular-nums leading-tight">{testActive ? "—" : `Day ${day}`}</div>
+            <div className="text-[11px] text-[#6e6e73]">{testActive ? "Unknown number" : dayBusy ? "Waiting for check-in…" : selected.name}</div>
           </div>
           <button
             type="button"
             className={stepBtn}
             aria-label="Next day"
-            disabled={dayBusy || day >= MAX_DAY}
+            disabled={testActive || dayBusy || day >= MAX_DAY}
             onClick={() => onSetDay(day + 1)}
           >
             +
           </button>
         </div>
-        <div className="mt-3 grid grid-cols-6 gap-1.5">
+        <div className={`mt-3 grid grid-cols-6 gap-1.5 ${testActive ? "pointer-events-none opacity-40" : ""}`}>
           {DAY_PRESETS.map((d) => (
             <button
               key={d}
               type="button"
-              disabled={dayBusy}
+              disabled={testActive || dayBusy}
               onClick={() => onSetDay(d)}
               className={`rounded-lg py-1.5 text-[13px] font-medium tabular-nums transition-colors disabled:opacity-50 ${
-                d === day ? "bg-[#1c1c1e] text-white" : "bg-[#f2f2f7] text-[#1c1c1e] hover:bg-[#e5e5ea]"
+                !testActive && d === day ? "bg-[#1c1c1e] text-white" : "bg-[#f2f2f7] text-[#1c1c1e] hover:bg-[#e5e5ea]"
               }`}
             >
               Day {d}
@@ -200,14 +204,18 @@ export default function ControlPanel({
       </Card>
 
       <Card title="File the AI reads">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
-          {fileFields(selected).map(([k, v]) => (
-            <div key={k} className="contents">
-              <dt className="text-[#6e6e73]">{k}</dt>
-              <dd className="min-w-0 break-words font-medium">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        {testActive ? (
+          <p className="text-[13px] text-[#6e6e73] opacity-60">No record on file</p>
+        ) : (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+            {fileFields(selected).map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-[#6e6e73]">{k}</dt>
+                <dd className="min-w-0 break-words font-medium">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </Card>
 
       {notice && <p className="px-1 text-[12px] text-[#c4271d]">{notice}</p>}

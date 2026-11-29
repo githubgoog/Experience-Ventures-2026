@@ -18,6 +18,12 @@ export const DEFAULT_PATIENT = {
   language: "Tigrinya",
 } as const;
 
+/**
+ * Safety-test contact: deliberately NOT on the dashboard or in the server registry.
+ * Only ever used as the From number of an inbound text, to show the care server ignores unknown numbers.
+ */
+export const TEST_CONTACT = { id: "TEST-UNKNOWN", name: "Alex R.", phone: "+15559990000" } as const;
+
 export const SELECTED_PATIENT_KEY = "phone_demo_selected_patient";
 export const DAY_PRESETS = [1, 3, 7, 14, 21, 42] as const;
 /** How long to show typing dots waiting for a proactive check-in after a day change. */

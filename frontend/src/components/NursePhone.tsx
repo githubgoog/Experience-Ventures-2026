@@ -24,7 +24,7 @@ interface Props {
 
 type Connection = 'unknown' | 'ok' | 'error'
 
-const POLL_MS = 2000
+const POLL_MS = 3000
 const TYPING_MAX_MS = 40_000
 /** How far apart an optimistic bubble and its server copy may be timestamped. */
 const MATCH_WINDOW_MS = 120_000

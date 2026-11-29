@@ -234,12 +234,24 @@ function buildLiveUpdate(
 function createHybridApi(): CompanionApi {
   const base = (API_URL ?? '').replace(/\/$/, '')
 
-  // Module-level live store (survives the 15s getCensus/getAlerts refresh).
+  // Module-level live store (survives StrictMode remounts and component switches).
   const store = {
     patients: new Map<string, Patient>(),
     alerts: new Map<string, Alert>(),
     entriesByPatient: new Map<string, QueueResult[]>(),
     seen: new Set<string>(),
+  }
+
+  const listeners = new Set<(u: LiveUpdate) => void>()
+  const connListeners = new Set<(s: ConnectionState) => void>()
+  let lastConnection: ConnectionState = 'disconnected'
+  let intervalId: number | undefined
+  let inFlight = false
+
+  const setConn = (next: ConnectionState) => {
+    if (lastConnection === next) return
+    lastConnection = next
+    connListeners.forEach((cb) => cb(next))
   }
 
   const fetchQueue = async (): Promise<QueueResult[]> => {
@@ -285,16 +297,53 @@ function createHybridApi(): CompanionApi {
     return fresh
   }
 
+  const pollOnce = async (notify: boolean) => {
+    if (inFlight) return
+    inFlight = true
+    try {
+      const results = await fetchQueue()
+      setConn('connected')
+      const fresh = ingest(results)
+      if (notify && fresh.length > 0) {
+        fresh.forEach((u) => {
+          listeners.forEach((cb) =>
+            cb({
+              patient: structuredClone(u.patient),
+              alert: u.alert ? structuredClone(u.alert) : undefined,
+            }),
+          )
+        })
+      }
+    } catch {
+      // Keep last data on screen and retry on next tick with no error flash.
+      setConn('disconnected')
+    } finally {
+      inFlight = false
+    }
+  }
+
   // First poll primes the store silently. getCensus/getAlerts wait on it (bounded)
   // so the initial render already includes whatever arrived before page load.
   let primed: Promise<void> | null = null
   const prime = () => {
-    primed ??= fetchQueue()
-      .then((r) => void ingest(r))
-      .catch(() => {
-        primed = null // retry on the next call/poll
-      })
+    primed ??= pollOnce(false).then(() => {
+      if (store.seen.size === 0 && lastConnection === 'disconnected') {
+        primed = null
+      }
+    })
     return Promise.race([primed, new Promise<void>((r) => setTimeout(r, 2500))])
+  }
+
+  const ensurePolling = () => {
+    if (intervalId !== undefined || listeners.size === 0) return
+    void pollOnce(true)
+    intervalId = window.setInterval(() => void pollOnce(true), 3000)
+  }
+
+  const stopPollingIfIdle = () => {
+    if (listeners.size > 0 || intervalId === undefined) return
+    window.clearInterval(intervalId)
+    intervalId = undefined
   }
 
   const merged = {
@@ -324,34 +373,14 @@ function createHybridApi(): CompanionApi {
       if (a) a.acknowledged = true
     },
     subscribe(onUpdate, onConnection) {
-      let stopped = false
-      let busy = false
-      const tick = async () => {
-        if (busy || stopped) return
-        busy = true
-        try {
-          const results = await fetchQueue()
-          if (stopped) return
-          onConnection('connected')
-          if (primed === null) {
-            // first successful poll: load into store without chiming
-            primed = Promise.resolve()
-            ingest(results)
-          } else {
-            await primed
-            ingest(results).forEach((u) => onUpdate(u))
-          }
-        } catch {
-          if (!stopped) onConnection('disconnected')
-        } finally {
-          busy = false
-        }
-      }
-      void tick()
-      const id = window.setInterval(() => void tick(), 3000)
+      listeners.add(onUpdate)
+      connListeners.add(onConnection)
+      onConnection(lastConnection)
+      ensurePolling()
       return () => {
-        stopped = true
-        window.clearInterval(id)
+        listeners.delete(onUpdate)
+        connListeners.delete(onConnection)
+        stopPollingIfIdle()
       }
     },
     async sendNurseReply(phone, text) {

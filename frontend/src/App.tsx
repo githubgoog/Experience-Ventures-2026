@@ -121,14 +121,31 @@ export default function App() {
   }, [showToast])
 
   useEffect(() => {
-    const load = () => {
-      api.getCensus().then((c) => { setCensus(c); setLoadError(null) }).catch((e) => setLoadError(String(e)))
-      api.getAlerts().then(setAlerts).catch((e) => setLoadError(String(e)))
-    }
-    load()
-    const poll = api.mode === 'live' ? window.setInterval(load, 15000) : undefined
+    let cancelled = false
+    api
+      .getCensus()
+      .then((c) => {
+        if (!cancelled) {
+          setCensus(c)
+          setLoadError(null)
+        }
+      })
+      .catch(() => {
+        /* Keep last data on screen and retry on next poll tick */
+      })
+    api
+      .getAlerts()
+      .then((a) => {
+        if (!cancelled) setAlerts(a)
+      })
+      .catch(() => {
+        /* Keep last data on screen and retry on next poll tick */
+      })
     const unsub = api.subscribe(applyUpdate, () => {})
-    return () => { window.clearInterval(poll); unsub() }
+    return () => {
+      cancelled = true
+      unsub()
+    }
   }, [applyUpdate])
 
   const shortClinicianName = (p: ClinicianProfile | null) => {

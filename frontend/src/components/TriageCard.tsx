@@ -16,7 +16,6 @@ interface Props {
   alert: Alert
   patient: Patient
   isNew: boolean
-  onAcknowledge: (id: string) => void
   onResolve: (id: string) => void
   onOpenChart: (patientId: string) => void
   onAction: (message: string) => void
@@ -26,7 +25,6 @@ export function TriageCard({
   alert,
   patient,
   isNew,
-  onAcknowledge,
   onResolve,
   onOpenChart,
   onAction,
@@ -124,14 +122,6 @@ export function TriageCard({
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={alert.acknowledged}
-              onClick={() => onAcknowledge(alert.id)}
-              className={`${btn} disabled:opacity-50`}
-            >
-              ✓ Acknowledge &amp; Assign to Self
-            </button>
             <button
               type="button"
               onClick={() => onResolve(alert.id)}

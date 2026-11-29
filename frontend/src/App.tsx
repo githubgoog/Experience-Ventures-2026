@@ -123,14 +123,6 @@ export default function App() {
     return () => { window.clearInterval(poll); unsub() }
   }, [applyUpdate])
 
-  const acknowledge = (id: string) => {
-    const who = profile ? `${profile.name}, ${profile.credentials}` : 'Self'
-    setAlerts((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, acknowledged: true, assignedTo: who } : a)),
-    )
-    api.acknowledge(id).catch(() => showToast('Acknowledge failed to sync'))
-  }
-
   const resolveAlert = (id: string) => {
     setAlerts((prev) => prev.filter((a) => a.id !== id))
     showToast('Triage case resolved and cleared from active queue')
@@ -272,7 +264,6 @@ export default function App() {
                 alert={a}
                 patient={p}
                 isNew={newAlertIds.has(a.id)}
-                onAcknowledge={acknowledge}
                 onResolve={resolveAlert}
                 onOpenChart={setSelectedId}
                 onAction={showToast}

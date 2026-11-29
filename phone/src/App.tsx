@@ -12,6 +12,7 @@ import ControlPanel from "./components/ControlPanel";
 import type { PatientsStatus, ScanResult } from "./components/ControlPanel";
 import Phone from "./components/Phone";
 import SafetyTestCard from "./components/SafetyTestCard";
+import { quickFillsFor } from "./quickFills";
 import type { ConnectionState, Message, PatientRecord, ThreadMessage } from "./types";
 
 const uid = () =>
@@ -224,6 +225,9 @@ export default function App() {
         // The reply lands in the server thread; pull it now rather than waiting a tick.
         setOptimistic((prev) => prev.map((m) => (m.id === id ? { ...m, status: "delivered" as const } : m)));
         await pollNow.current();
+        // A reply may have set the patient's language (e.g. they answered the language menu);
+        // reload the records so the chips switch right away.
+        if (!isTest) void scan(true);
       } catch (err) {
         console.warn("sendInbound failed:", err);
         if (myEpoch !== epoch.current) return;
@@ -233,7 +237,7 @@ export default function App() {
         if (myEpoch === epoch.current) setPending((n) => Math.max(0, n - 1));
       }
     },
-    [phone],
+    [phone, scan],
   );
 
   const handleSend = useCallback(
@@ -361,6 +365,7 @@ export default function App() {
         patientName={testActive ? TEST_CONTACT.name : selected.name}
         postpartumDay={selected.day}
         subtitle={testActive ? "Unknown number" : undefined}
+        quickFills={quickFillsFor(testActive ? undefined : selected.language_pref)}
         messages={messages}
         typing={pending > 0 || awaitingCheckIn}
         connection={connection}

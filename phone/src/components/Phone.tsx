@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { QUICK_FILLS, initialsOf } from "../config";
+import { initialsOf } from "../config";
 import type { ConnectionState, Message } from "../types";
 import Bubble from "./Bubble";
 import QuickChips from "./QuickChips";
@@ -11,6 +11,8 @@ interface Props {
   postpartumDay: number;
   /** Replaces "Postpartum Day N" under the name when set. */
   subtitle?: string;
+  /** Quick-reply chips, already in the patient's chosen language. */
+  quickFills: readonly string[];
   messages: Message[];
   typing: boolean;
   connection: ConnectionState;
@@ -83,7 +85,7 @@ function Header({ name, subtitle }: { name: string; subtitle: string }) {
   );
 }
 
-export default function Phone({ patientName, postpartumDay, subtitle, messages, typing, connection, onSend, onRetry }: Props) {
+export default function Phone({ patientName, postpartumDay, subtitle, quickFills, messages, typing, connection, onSend, onRetry }: Props) {
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -149,7 +151,7 @@ export default function Phone({ patientName, postpartumDay, subtitle, messages, 
         </div>
 
         <div className="shrink-0 border-t border-black/5 bg-white pb-6">
-          <QuickChips options={QUICK_FILLS} onPick={pickChip} />
+          <QuickChips options={quickFills} onPick={pickChip} />
           <form onSubmit={submit} className="flex items-center gap-2 px-3">
             <div className="flex flex-1 items-center rounded-full border border-[#C7C7CC] py-[3px] pl-3.5 pr-[3px]">
               <input

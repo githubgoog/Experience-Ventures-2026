@@ -12,7 +12,6 @@ import {
 import {
   CLINICIAN_PROFILES,
   type ClinicianProfile,
-  type DutyStatus,
   type ProfilePreferences,
 } from '../data/auth'
 
@@ -21,14 +20,9 @@ interface Props {
   prefs: ProfilePreferences
   onChangeProfile: (p: ClinicianProfile) => void
   onChangePrefs: (next: ProfilePreferences) => void
+  onHandOffShift: () => void
   onLock: () => void
   onLogout: () => void
-}
-
-const DUTY_DOT: Record<DutyStatus, string> = {
-  'On Duty': 'bg-emerald-500',
-  'Stepping Away': 'bg-amber-400',
-  'Shift Handoff': 'bg-slate-400',
 }
 
 export function ProfileMenu({
@@ -36,6 +30,7 @@ export function ProfileMenu({
   prefs,
   onChangeProfile,
   onChangePrefs,
+  onHandOffShift,
   onLock,
   onLogout,
 }: Props) {
@@ -60,7 +55,7 @@ export function ProfileMenu({
         onClick={() => setOpen((v) => !v)}
         className="flex items-center gap-2 rounded-sm border border-slate-300 bg-white px-2.5 py-1.5 text-xs shadow-xs transition hover:bg-slate-50"
       >
-        <span className={`h-2 w-2 rounded-full ${DUTY_DOT[prefs.dutyStatus]}`} />
+        <span className="h-2 w-2 rounded-full bg-emerald-500" />
         <User className="h-3.5 w-3.5 text-slate-600" />
         <span className="font-bold text-slate-900">{profile.name}</span>
         <span className="hidden text-slate-500 sm:inline">
@@ -88,34 +83,21 @@ export function ProfileMenu({
             </div>
           </div>
 
-          {/* Duty Status Selector */}
-          <div className="border-b border-slate-200 p-2.5">
-            <div className="mb-1.5 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-              Duty Status
-            </div>
-            <div className="grid grid-cols-3 gap-1">
-              {(['On Duty', 'Stepping Away', 'Shift Handoff'] as DutyStatus[]).map(
-                (status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() =>
-                      onChangePrefs({ ...prefs, dutyStatus: status })
-                    }
-                    className={`rounded-sm border px-1.5 py-1 text-[10px] font-semibold ${
-                      prefs.dutyStatus === status
-                        ? 'border-blue-700 bg-blue-50 text-blue-900'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span
-                      className={`mr-1 inline-block h-1.5 w-1.5 rounded-full ${DUTY_DOT[status]}`}
-                    />
-                    {status}
-                  </button>
-                ),
-              )}
-            </div>
+          {/* Unit Coverage & Shift Handoff */}
+          <div className="flex items-center justify-between gap-2 border-b border-slate-200 p-2.5">
+            <span className="text-[11px] font-semibold text-slate-700">
+              Coverage: Maternal-Newborn Unit
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                onHandOffShift()
+              }}
+              className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
+            >
+              Hand Off Shift
+            </button>
           </div>
 
           {/* Switch Active Role */}

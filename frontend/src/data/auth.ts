@@ -1,5 +1,3 @@
-export type DutyStatus = 'On Duty' | 'Stepping Away' | 'Shift Handoff'
-
 export interface ClinicianProfile {
   id: string
   name: string
@@ -15,7 +13,6 @@ export interface ProfilePreferences {
   chimeEnabled: boolean
   autoLockMinutes: 5 | 15 | 30
   interpreterNetwork: 'WRHN Lingotec' | 'Hospital Phone Pool'
-  dutyStatus: DutyStatus
 }
 
 // MOCK DEMO PROFILES ONLY — no real staff credentials.
@@ -46,5 +43,4 @@ export const DEFAULT_PREFS: ProfilePreferences = {
   chimeEnabled: true,
   autoLockMinutes: 15,
   interpreterNetwork: 'WRHN Lingotec',
-  dutyStatus: 'On Duty',
 }

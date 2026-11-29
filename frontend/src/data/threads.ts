@@ -37,32 +37,32 @@ export const VERIFIED_TEMPLATES: VerifiedTemplate[] = [
     id: 'callback-window',
     label: 'Send Callback Window Prompt',
     english:
-      'An OB nurse is reviewing your update. Would you like a call now or in 1 hour? Reply 1 for Now, 2 for 1 Hour.',
+      'A hospital nurse is reviewing your update. Would you like a call now or in 1 hour? Reply 1 for Now, 2 for 1 Hour.',
     translations: {
       Tigrinya:
-        'ናይ ማሕጸን ነርስ መልእኽትኺ ትምርምሮ ኣላ። ሕጂ ክንድውለልኪ ዶ ወይስ ድሕሪ 1 ሰዓት? ንሕጂ 1፡ ን1 ሰዓት 2 ጸሓፊ።',
+        'ናይ ሆስፒታል ነርስ መልእኽትኺ ትምርምሮ ኣላ። ሕጂ ክንድውለልኪ ዶ ወይስ ድሕሪ 1 ሰዓት? ንሕጂ 1፡ ን1 ሰዓት 2 ጸሓፊ።',
       Arabic:
-        'تقوم ممرضة التوليد بمراجعة تحديثك. هل تفضلين الاتصال الآن أم بعد ساعة؟ أرسلي 1 للآن، 2 بعد ساعة.',
+        'تقوم ممرضة المستشفى بمراجعة تحديثك. هل تفضلين الاتصال الآن أم بعد ساعة؟ أرسلي 1 للآن، 2 بعد ساعة.',
       Spanish:
-        'Una enfermera de obstetricia está revisando su mensaje. ¿Prefiere una llamada ahora o en 1 hora? Responda 1 para Ahora, 2 para 1 Hora.',
+        'Una enfermera del hospital está revisando su mensaje. ¿Prefiere una llamada ahora o en 1 hora? Responda 1 para Ahora, 2 para 1 Hora.',
       Somali:
-        'Kalkaalisada dhalmada ayaa dib u eegaysa fariintaada. Ma rabtaa in lagugu soo waco hadda mise 1 saac kadib? Ku jawaab 1 Hadda, 2 Saac kadib.',
+        'Kalkaalisada isbitaalka ayaa dib u eegaysa fariintaada. Ma rabtaa in lagugu soo waco hadda mise 1 saac kadib? Ku jawaab 1 Hadda, 2 Saac kadib.',
     },
   },
   {
     id: 'ed-directive',
     label: 'Send 911/ED Directive',
     english:
-      'Your symptoms need urgent medical evaluation today. Please call 911 or go to the nearest Emergency Department now.',
+      'Your update needs urgent medical care today. Please call 911 or go to the nearest Emergency Department now.',
     translations: {
       Tigrinya:
-        'ምልክታትኪ ሎሚ ህጹጽ ሕክምናዊ ምርመራ የድልዮ። በጃኺ ሕጂ ናብ 911 ደውሊ ወይ ናብ ዝቐረበ ህጹጽ ክፍሊ (ER) ኪዲ።',
+        'መልእኽትኺ ሎሚ ህጹጽ ሕክምናዊ ክንክን የድልዮ። በጃኺ ሕጂ ናብ 911 ደውሊ ወይ ናብ ዝቐረበ ህጹጽ ክፍሊ (ER) ኪዲ።',
       Arabic:
-        'تتطلب أعراضك تقييمًا طبيًا عاجلًا اليوم. يرجى الاتصال بـ 911 أو التوجه إلى أقرب قسم طوارئ الآن.',
+        'يتطلب تحديثك رعاية طبية عاجلة اليوم. يرجى الاتصال بـ 911 أو التوجه إلى أقرب قسم طوارئ الآن.',
       Spanish:
-        'Sus síntomas requieren evaluación médica urgente hoy. Por favor llame al 911 o vaya a la sala de emergencias más cercana ahora.',
+        'Su actualización requiere atención médica urgente hoy. Por favor llame al 911 o vaya a la sala de emergencias más cercana ahora.',
       Somali:
-        'Calaamadahaagu waxay u baahan yihiin qiimeyn caafimaad oo degdeg ah maanta. Fadlan wac 911 ama tag qeybta gurmadka degdegga ah hadda.',
+        'Fariintaadu waxay u baahan tahay daryeel caafimaad oo degdeg ah maanta. Fadlan wac 911 ama tag qeybta gurmadka degdegga ah hadda.',
     },
   },
 ]
@@ -75,10 +75,14 @@ export function getTranslatedTemplate(t: VerifiedTemplate, language: string): { 
 // MOCK DEMO DATA ONLY. In live mode these come from the backend (GET /patients/:id/thread).
 export function getThread(p: Patient): ThreadMsg[] {
   const greetingNative: Record<string, string> = {
-    Tigrinya: `ሰላም ${p.name.split(' ')[0]}! እዚ ካብ ሆስፒታል ዝመጸ Companion Loop እዩ። ጽቡቕ እንተሃሊኺ 1፡ ሕቶ ወይ ስክፍታ እንተሃልዩኪ 2 ጸሓፊ።`,
-    Arabic: `مرحبًا ${p.name.split(' ')[0]}، هذه رسالة Companion Loop من المستشفى. أرسلي 1 إذا كنتِ بخير، أو 2 إذا كان لديكِ قلق.`,
-    Spanish: `Hola ${p.name.split(' ')[0]}, este es Companion Loop del hospital. Responda 1 si se siente bien, 2 si tiene alguna molestia.`,
-    Somali: `Salaan ${p.name.split(' ')[0]}, kani waa Companion Loop oo ka socda isbitaalka. Ku jawaab 1 haddii aad fiican tahay, 2 haddii aad qabto walaac.`,
+    Tigrinya:
+      'Companion Loop ናይ ሆስፒታል ምርመራ። ጽቡቕ እንተሃሊኺ 1፡ ስክፍታ እንተሃልዩኪ 2፡ ሕቶ ንምሕታት 4 ጸሓፊ። ንህጹጽ ኩነታት ናብ 911 ደውሊ።',
+    Arabic:
+      'متابعة Companion Loop من المستشفى. أرسلي 1 إذا كنتِ بخير، 2 إذا كان لديكِ قلق، أو 4 لطرح سؤال. للحالات الطارئة اتصلي بـ 911.',
+    Spanish:
+      'Chequeo hospitalario de Companion Loop. Responda 1 si se siente bien, 2 si tiene molestias o 4 para hacer una pregunta. Para emergencias, llame al 911.',
+    Somali:
+      'Hubinta isbitaalka ee Companion Loop. Ku jawaab 1 haddii aad fiican tahay, 2 haddii aad qabto walaac, ama 4 si aad su’aal u weydiiso. Xaaladaha degdegga ah wac 911.',
   }
 
   const base: ThreadMsg[] = [
@@ -86,7 +90,7 @@ export function getThread(p: Patient): ThreadMsg[] {
       from: 'system',
       time: 'PPD 2 09:00',
       native: greetingNative[p.language],
-      text: `Hello ${p.name.split(' ')[0]}, this is Companion Loop from the hospital. Reply 1 if you feel well, 2 if you have concerns.`,
+      text: 'Companion Loop hospital check-in. Reply 1 if you feel well, 2 if you have concerns, or 4 to ask a question. For emergencies, call 911.',
     },
     { from: 'patient', time: 'PPD 2 09:12', text: '1' },
   ]
@@ -103,14 +107,14 @@ export function getThread(p: Patient): ThreadMsg[] {
         from: 'system',
         time: 'PPD 4 08:20',
         native:
-          'እወ! ቁስልኺ ብማይ ዘይኣትዎ ፕላስቲክ ተሸፊኑ እንተሃልዩ ድሕሪ 48 ሰዓት ብህድኣት ሻወር ክትወስዲ ትኽእሊ ኢኺ። ብጽሩይ ፎጣ ኣንቅጽዮ።',
-        text: 'Automated protocol reply sent: Patient advised gentle shower permitted 48h post-op; pat dry.',
+          'እወ! መሸፈኒኺ ማይ ዘይኣትዎ እንተኾይኑ ድሕሪ 48 ሰዓት ብህድኣት ሻወር ክትወስዲ ትኽእሊ ኢኺ። ብጽሩይ ፎጣ ኣንቅጽዮ።',
+        text: 'Automated protocol reply sent: Advised gentle shower permitted 48h after discharge; pat dry.',
       },
       {
         from: 'system',
         time: 'PPD 4 08:30',
-        native: 'መደበኛ ምርመራ (PPD 4)፡ ሕጂ ሙቐት ኣካላትኪ ብ °C ክንደይ እዩ?',
-        text: 'Scheduled check-in. What is your temperature in °C?',
+        native: 'መደበኛ ምርመራ፡ ሙቐት ኣካላትኪ ብ °C ክንደይ እዩ? (ኣብነት፡ 37.2)',
+        text: 'Scheduled check-in: What is your temperature in °C? (Example: 37.2)',
       },
     ]
     if (p.status === 'GREEN') return t
@@ -120,15 +124,15 @@ export function getThread(p: Patient): ThreadMsg[] {
       {
         from: 'system',
         time: 'PPD 4 08:31',
-        native: 'ኣብ ዝሓለፈ 6 ሰዓታት ታይለኖል (Acetaminophen) ወሲድኪ ዶ? 1 = እወ, 2 = ኣይፋል',
-        text: 'Have you taken Tylenol (acetaminophen) in the last 6 hours? 1 = Yes, 2 = No',
+        native: 'ኣብ ዝሓለፈ 6 ሰዓታት ታይለኖል (Acetaminophen) ወይ ኣይቡፕሮፌን (Advil) ወሲድኪ ዶ? 1 = እወ, 2 = ኣይፋል',
+        text: 'Have you taken Tylenol (acetaminophen) or Ibuprofen (Advil) in the last 6 hours? 1 = Yes, 2 = No',
       },
       { from: 'patient', time: 'PPD 4 08:32', text: '1' },
       {
         from: 'system',
         time: 'PPD 4 08:32',
-        native: 'ኣብ ከባቢ መጥባሕቲ ዝገደደ ቃንዛ ኣሎ ዶ? 1 = እወ, 2 = ኣይፋል',
-        text: 'Is your incision pain worsening? 1 = Yes, 2 = No',
+        native: 'ስፍየትኪ/ቁስልኺ ዝያዳ ቃንዛ፡ ምቅላሕ፡ ሕበጥ ወይ ፈሳሲ ምውጻእ ኣሎ ዶ? 1 = እወ, 2 = ኣይፋል',
+        text: 'Is your incision more painful, red, swollen, or leaking? 1 = Yes, 2 = No',
       },
       { from: 'patient', time: 'PPD 4 08:32', text: '1' },
       {
@@ -140,8 +144,8 @@ export function getThread(p: Patient): ThreadMsg[] {
       {
         from: 'system',
         time: 'PPD 4 08:34',
-        native: 'የቐንየልና። ናይ ማሕጸን ነርስ ኣብ ውሽጢ 2 ሰዓት ብቋንቋ ትግርኛ ተርጓሚ ሒዛ ክትድውለልኪ እያ።',
-        text: 'Thank you. A nurse will call you within 2 hours with a Tigrinya interpreter.',
+        native: 'የቐንየልና። ናይ ሆስፒታል ነርስ ኣብ ውሽጢ 2 ሰዓት ብቋንቋ ትግርኛ ተርጓሚ ሒዛ ክትድውል እያ።',
+        text: 'Thank you. A hospital nurse will call within 2 hours with a Tigrinya interpreter.',
       },
     ]
   }
@@ -151,22 +155,22 @@ export function getThread(p: Patient): ThreadMsg[] {
       {
         from: 'system',
         time: 'PPD 7 10:15',
-        native: 'المتابعة المجدولة: ما هي درجة حرارتك الحالية بالدرجة المئوية؟',
-        text: 'Scheduled check-in. What is your temperature in °C?',
+        native: 'المتابعة المجدولة: ما هي درجة حرارتك بالدرجة المئوية؟ (مثال: 37.2)',
+        text: 'Scheduled check-in: What is your temperature in °C? (Example: 37.2)',
       },
       { from: 'patient', time: 'PPD 7 10:19', text: '39.2' },
       {
         from: 'system',
         time: 'PPD 7 10:19',
-        native: 'هل تعانين من قشعريرة أو رجفة؟ 1 = نعم، 2 = لا',
+        native: 'هل لديكِ قشعريرة أو رجفة؟ 1 = نعم، 2 = لا',
         text: 'Do you have chills or shaking? 1 = Yes, 2 = No',
       },
       { from: 'patient', time: 'PPD 7 10:20', text: '1' },
       {
         from: 'system',
         time: 'PPD 7 10:20',
-        native: 'تتطلب درجة حرارتك تقييمًا عاجلًا. اتصلي بـ 911 أو توجهي إلى أقرب قسم طوارئ الآن. تم تنبيه الممرضة أيضًا.',
-        text: 'Your temperature needs urgent attention. Call 911 or go to the nearest emergency department now. A nurse is also being alerted.',
+        native: 'يتطلب تحديثك رعاية طبية عاجلة اليوم. يرجى الاتصال بـ 911 أو التوجه إلى أقرب قسم طوارئ الآن.',
+        text: 'Your update needs urgent medical care today. Please call 911 or go to the nearest Emergency Department now.',
       },
     ]
   if (p.id === 'PT-1044')
@@ -175,13 +179,13 @@ export function getThread(p: Patient): ThreadMsg[] {
       {
         from: 'system',
         time: 'PPD 7 10:12',
-        text: 'Scheduled check-in. What is your temperature in °C?',
+        text: 'Scheduled check-in: What is your temperature in °C? (Example: 37.2)',
       },
       { from: 'patient', time: 'PPD 7 10:15', text: '39.4' },
       {
         from: 'system',
         time: 'PPD 7 10:16',
-        text: 'Your temperature needs urgent attention. Call 911 or go to the nearest emergency department now. A nurse is also being alerted.',
+        text: 'Your update needs urgent medical care today. Please call 911 or go to the nearest Emergency Department now.',
       },
     ]
   if (p.id === 'PT-1042')
@@ -190,22 +194,22 @@ export function getThread(p: Patient): ThreadMsg[] {
       {
         from: 'system',
         time: 'PPD 2 10:10',
-        native: 'Chequeo programado: ¿Cuál es su temperatura actual en °C?',
-        text: 'Scheduled check-in. What is your temperature in °C?',
+        native: 'Chequeo programado: ¿Cuál es su temperatura en °C? (Ejemplo: 37.2)',
+        text: 'Scheduled check-in: What is your temperature in °C? (Example: 37.2)',
       },
       { from: 'patient', time: 'PPD 2 10:12', text: '38.2' },
       {
         from: 'system',
         time: 'PPD 2 10:13',
-        native: '¿Tiene dolor que empeora o flujo vaginal con mal olor? 1 = Sí, 2 = No',
-        text: 'Do you have worsening perineal pain or foul-smelling lochia? 1 = Yes, 2 = No',
+        native: '¿Tiene dolor que empeora en los puntos/parte baja o flujo con mal olor? 1 = Sí, 2 = No',
+        text: 'Do you have worsening stitches/bottom pain or bad-smelling discharge? 1 = Yes, 2 = No',
       },
       { from: 'patient', time: 'PPD 2 10:14', text: '1' },
       {
         from: 'system',
         time: 'PPD 2 10:14',
-        native: 'Gracias. Una enfermera revisará su actualización y se comunicará con un intérprete de español.',
-        text: 'Thank you. A nurse will review your update and contact you with a Spanish interpreter.',
+        native: 'Gracias. Una enfermera del hospital revisará su actualización y se comunicará con un intérprete de español.',
+        text: 'Thank you. A hospital nurse will review your update and contact you with a Spanish interpreter.',
       },
     ]
   if (p.id === 'PT-1043')
@@ -213,14 +217,15 @@ export function getThread(p: Patient): ThreadMsg[] {
       {
         from: 'system',
         time: 'PPD 3 08:00',
-        native: 'Salaan Amina, kani waa Companion Loop. Ku jawaab 1 haddii aad fiican tahay, 2 haddii aad qabto walaac.',
-        text: 'Hello Amina, this is Companion Loop. Reply 1 if you feel well, 2 if you have concerns.',
+        native:
+          'Hubinta isbitaalka ee Companion Loop. Ku jawaab 1 haddii aad fiican tahay, 2 haddii aad qabto walaac, ama 4 si aad su’aal u weydiiso. Xaaladaha degdegga ah wac 911.',
+        text: 'Companion Loop hospital check-in. Reply 1 if you feel well, 2 if you have concerns, or 4 to ask a question. For emergencies, call 911.',
       },
       {
         from: 'system',
         time: 'PPD 3 12:00',
-        native: 'Xusuusin: fadlan ka jawaab fariintaada marka aad awooddo.',
-        text: 'Gentle reminder: please reply to your check-in when you can.',
+        native: 'Xusuusin: fadlan ka jawaab hubintaada isbitaalka marka aad awooddo.',
+        text: 'Gentle reminder: please reply to your hospital check-in when you can.',
       },
     ]
   return [
@@ -228,7 +233,7 @@ export function getThread(p: Patient): ThreadMsg[] {
     {
       from: 'system',
       time: p.lastCheckIn,
-      text: 'Scheduled check-in. What is your temperature in °C?',
+      text: 'Scheduled check-in: What is your temperature in °C? (Example: 37.2)',
     },
     {
       from: 'patient',

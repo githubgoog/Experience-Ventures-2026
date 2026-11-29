@@ -255,6 +255,17 @@ export default function App() {
     }
   }
 
+  const handleSwitchClinician = (p: ClinicianProfile) => {
+    handleLogin(p)
+    window.setTimeout(() => {
+      showToast(`Badge Tap Verified — ${p.name}, ${p.credentials}`, 'green')
+    }, 300)
+  }
+
+  const handleHandOffShift = () => {
+    showToast(`Shift handoff logged for ${profile?.name ?? 'clinician'} • Maternal-Newborn Unit`)
+  }
+
   const handleLock = () => {
     setLockedProfile(profile)
     setProfile(null)
@@ -283,8 +294,9 @@ export default function App() {
         <ProfileMenu
           profile={profile}
           prefs={prefs}
-          onChangeProfile={handleLogin}
+          onChangeProfile={handleSwitchClinician}
           onChangePrefs={setPrefs}
+          onHandOffShift={handleHandOffShift}
           onLock={handleLock}
           onLogout={handleLogout}
         />

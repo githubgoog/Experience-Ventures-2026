@@ -18,7 +18,7 @@ export const PATIENT = {
 } as const;
 
 export const OPENING_MESSAGE =
-  "Hi Selam, this is your postpartum care check-in. How are you feeling today? Please include your temperature if you have it.";
+  "Companion Loop check-in. How are you feeling today? Please include your temperature in °C if you have it.";
 
 export const QUICK_FILLS = [
   "Can I shower with my stitches?",

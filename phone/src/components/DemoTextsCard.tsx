@@ -1,13 +1,12 @@
-import { quickFillsFor } from "../quickFills";
 import { Card } from "./ControlPanel";
 
 /**
- * The exact texts from the presentation. The Tigrinya one reuses the ti "temp 37.5 + Tylenol" chip
- * (index 1 of the ti bank) so it always matches what the chip sends; triage needs "37.5" and "Tylenol".
+ * The exact texts from the presentation. Server triage parses "37.5" and the Latin word "Tylenol"
+ * in the masked-fever text, so keep both exactly as written.
  */
 const DEMO_TEXTS = [
   { label: "FAQ: shower", text: "Can I shower with my bandage?" },
-  { label: "Meron: masked fever (Tigrinya)", text: quickFillsFor("ti")[1] ?? "" },
+  { label: "Meron: masked fever", text: "My temp is 37.5, I took Tylenol 2 hours ago." },
 ] as const;
 
 export type DemoRunState =

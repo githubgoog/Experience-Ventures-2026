@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import type { Alert, Patient } from '../types'
 import { Dot } from './MetricsStrip'
-import { api, patientSmsPhone } from '../services/api'
-import { SmsThreadModal } from './SmsThreadModal'
+import { api } from '../services/api'
 
 const TOP = {
   RED: { bar: 'bg-red-50 border-red-300', tag: '[CRITICAL — IMMEDIATE ESCALATION]', dot: 'bg-red-600' },
@@ -47,7 +46,6 @@ export function TriageCard({
     `PPD: Day ${patient.postpartumDay}`
   const mock = (label: string) => onAction(`${label} — ${patient.name} (mock action)`)
   const isLive = api.mode === 'live' && alert.id.startsWith('sms-')
-  const [threadOpen, setThreadOpen] = useState(false)
   const [copiedPhone, setCopiedPhone] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
@@ -68,9 +66,9 @@ export function TriageCard({
     >
       <div className={`flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-xs ${t.bar}`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {isLive && (
+          {isLive && alert.status === 'RED' && (
             <span className="rounded-sm bg-red-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white">
-              ● LIVE
+              URGENT
             </span>
           )}
           <span className="font-bold"><Dot c={t.dot} />{t.tag}</span>
@@ -149,16 +147,11 @@ export function TriageCard({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => (isLive ? setThreadOpen(true) : onOpenChart(patient.id))}
+              onClick={() => onOpenChart(patient.id)}
               className="rounded-sm bg-blue-700 px-3 py-1 text-xs font-medium text-white shadow-sm hover:bg-blue-800"
             >
-              {isLive ? '💬 SMS Thread (Live)' : <>📋 Chart Review &amp; SMS Thread</>}
+              📋 Chart Review &amp; SMS Thread
             </button>
-            {isLive && (
-              <button type="button" onClick={() => onOpenChart(patient.id)} className={btn}>
-                📋 Chart Review
-              </button>
-            )}
             {alert.secondaryActions?.map((a) => (
               <button key={a} type="button" onClick={() => mock(a)} className={btn}>{a}</button>
             ))}
@@ -185,13 +178,6 @@ export function TriageCard({
           </div>
         </div>
       </div>
-      {threadOpen && (
-        <SmsThreadModal
-          patient={patient}
-          phone={patientSmsPhone(patient.id)}
-          onClose={() => setThreadOpen(false)}
-        />
-      )}
     </article>
   )
 }

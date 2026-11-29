@@ -7,6 +7,7 @@ import { Card } from "./ControlPanel";
 const DEMO_TEXTS = [
   { label: "FAQ: shower", text: "Can I shower with my bandage?" },
   { label: "Meron: masked fever", text: "My temp is 37.5, I took Tylenol 2 hours ago." },
+  { label: "Critical: about to pass out", text: "I feel like I'm about to pass out." },
 ] as const;
 
 export type DemoRunState =

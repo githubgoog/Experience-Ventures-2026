@@ -155,6 +155,12 @@ export function PatientDetail({
             PPD: Day {patient.postpartumDay} ({patient.delivery})
           </span>
           <span>Language: {patient.language}</span>
+          <span className="text-slate-500">
+            Chosen language:{' '}
+            {patient.language_pref && patient.language_pref !== 'not set'
+              ? patient.language_pref
+              : 'not set yet'}
+          </span>
           <span>
             Temp:{' '}
             <span className="font-mono tabular-nums">

@@ -14,6 +14,7 @@ export interface Patient {
   delivery: string
   postpartumDay: number
   language: string
+  language_pref?: string
   allergies: string
   riskFactors: string
   prescribedMed: string

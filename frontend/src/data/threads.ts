@@ -99,20 +99,20 @@ export function getThread(p: Patient): ThreadMsg[] {
       ...base,
       {
         from: 'patient',
-        time: 'PPD 4 08:20',
+        time: 'PPD 1 08:20',
         native: 'በዚ ፋሻ ገይረ ክሕጸብ ይኽእል ድየ?',
         text: 'Can I shower with my bandage?',
       },
       {
         from: 'system',
-        time: 'PPD 4 08:20',
+        time: 'PPD 1 08:20',
         native:
           'እወ! መሸፈኒኺ ማይ ዘይኣትዎ እንተኾይኑ ድሕሪ 48 ሰዓት ብህድኣት ሻወር ክትወስዲ ትኽእሊ ኢኺ። ብጽሩይ ፎጣ ኣንቅጽዮ።',
         text: 'Automated protocol reply sent: Advised gentle shower permitted 48h after discharge; pat dry.',
       },
       {
         from: 'system',
-        time: 'PPD 4 08:30',
+        time: 'PPD 1 08:30',
         native: 'መደበኛ ምርመራ፡ ሙቐት ኣካላትኪ ብ °C ክንደይ እዩ? (ኣብነት፡ 37.2)',
         text: 'Scheduled check-in: What is your temperature in °C? (Example: 37.2)',
       },
@@ -120,30 +120,30 @@ export function getThread(p: Patient): ThreadMsg[] {
     if (p.status === 'GREEN') return t
     return [
       ...t,
-      { from: 'patient', time: 'PPD 4 08:31', text: '37.6' },
+      { from: 'patient', time: 'PPD 1 08:31', text: '37.6' },
       {
         from: 'system',
-        time: 'PPD 4 08:31',
+        time: 'PPD 1 08:31',
         native: 'ኣብ ዝሓለፈ 6 ሰዓታት ታይለኖል (Acetaminophen) ወይ ኣይቡፕሮፌን (Advil) ወሲድኪ ዶ? 1 = እወ, 2 = ኣይፋል',
         text: 'Have you taken Tylenol (acetaminophen) or Ibuprofen (Advil) in the last 6 hours? 1 = Yes, 2 = No',
       },
-      { from: 'patient', time: 'PPD 4 08:32', text: '1' },
+      { from: 'patient', time: 'PPD 1 08:32', text: '1' },
       {
         from: 'system',
-        time: 'PPD 4 08:32',
+        time: 'PPD 1 08:32',
         native: 'ስፍየትኪ/ቁስልኺ ዝያዳ ቃንዛ፡ ምቅላሕ፡ ሕበጥ ወይ ፈሳሲ ምውጻእ ኣሎ ዶ? 1 = እወ, 2 = ኣይፋል',
         text: 'Is your incision more painful, red, swollen, or leaking? 1 = Yes, 2 = No',
       },
-      { from: 'patient', time: 'PPD 4 08:32', text: '1' },
+      { from: 'patient', time: 'PPD 1 08:32', text: '1' },
       {
         from: 'patient',
-        time: 'PPD 4 08:34',
+        time: 'PPD 1 08:34',
         native: 'ኣካላተይ የንቀጥቅጥ ኣሎ',
         text: 'I have shaking chills.',
       },
       {
         from: 'system',
-        time: 'PPD 4 08:34',
+        time: 'PPD 1 08:34',
         native: 'የቐንየልና። ናይ ሆስፒታል ነርስ ኣብ ውሽጢ 2 ሰዓት ብቋንቋ ትግርኛ ተርጓሚ ሒዛ ክትድውል እያ።',
         text: 'Thank you. A hospital nurse will call within 2 hours with a Tigrinya interpreter.',
       },
@@ -284,7 +284,7 @@ export function getClinicalDocument(p: Patient): ClinicalDocument {
       title: 'POST-DISCHARGE TRIAGE CLINICAL SUMMARY',
       chiefComplaint: 'Low-grade temperature (37.6°C) on recent acetaminophen with worsening pain and chills.',
       sbar: {
-        situation: 'PPD 4 Post-C-Section reporting 37.6°C, worsening surgical wound pain, and shaking chills.',
+        situation: `PPD ${p.postpartumDay} Post-C-Section reporting 37.6°C, worsening surgical wound pain, and shaking chills.`,
         background: `Active on ${p.prescribedMed} (antipyretic may suppress >= 38.0°C fever spike).`,
         assessment: 'Worsening incision pain + chills + recent antipyretic — possible masked fever. Needs clinician assessment.',
         recommendation: 'Nurse telephone triage within 2 hours via desk phone. Medical telephone interpreter required (Tigrinya).',

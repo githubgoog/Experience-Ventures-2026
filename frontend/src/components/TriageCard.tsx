@@ -41,9 +41,7 @@ export function TriageCard({
   onAction,
 }: Props) {
   const t = TOP[alert.status]
-  const ppd =
-    alert.badges.find((b) => b.startsWith('PPD') || b.startsWith('POD'))?.replace('POD:', 'PPD:') ??
-    `PPD: Day ${patient.postpartumDay}`
+  const ppd = `PPD: Day ${patient.postpartumDay} (${patient.delivery})`
   const mock = (label: string) => onAction(`${label} — ${patient.name} (mock action)`)
   const isLive = api.mode === 'live' && alert.id.startsWith('sms-')
   const [copiedPhone, setCopiedPhone] = useState(false)

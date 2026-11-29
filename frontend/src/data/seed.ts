@@ -129,11 +129,11 @@ const OASIS = 'OASIS 3rd'
 
 // Seed snapshot for initial load: 14 Green, 1 Yellow (Maria G.), 1 Amber (Amina K.), 2 Red (Jessica L., Nadia H.).
 export const SEED_PATIENTS: Patient[] = [
-  P(1, 'Meron T.', CS, 4, 'Tigrinya', 'Today 08:30 AM', 36.6, 'GREEN', {
+  P(1, 'Meron T.', CS, 1, 'Tigrinya', 'Today 08:30 AM', 36.6, 'GREEN', {
     dob: '1996-04-12',
     riskFactors: 'G1P1 • Emergency C/S • PROM >18h',
     callbackPreference: 'Requested: Call Now',
-    tempTrend: 'PPD 2: 36.6°C → PPD 4: 36.6°C',
+    tempTrend: 'PPD 1: 36.6°C',
   }),
   P(2, 'Maria G.', SVD, 2, 'Spanish', 'Today 10:14 AM', 38.2, 'YELLOW', {
     allergies: 'Penicillin (Rash)',
@@ -265,7 +265,7 @@ export const MERON_ESCALATION_PATIENT: Patient = {
   lastCheckIn: 'Just now',
   smsDeliveryStatus: 'Delivered • Replied Just now',
   temp: 37.6,
-  tempTrend: 'PPD 2: 36.6°C → PPD 4: 37.6°C (+1.0°C on Acetaminophen)',
+  tempTrend: 'PPD 1: 36.6°C → 37.6°C (+1.0°C on Acetaminophen)',
   status: 'YELLOW',
 }
 
@@ -275,8 +275,8 @@ export const MERON_ESCALATION_ALERT: Alert = {
   status: 'YELLOW',
   raisedAt: Date.now(),
   sla: 'SLA: Within 2h',
-  tempTrend: 'PPD 2: 36.6°C → PPD 4: 37.6°C (+1.0°C on Acetaminophen)',
-  badges: ['PPD: Day 4 (C-Section)', 'Language: Tigrinya'],
+  tempTrend: 'PPD 1: 36.6°C → 37.6°C (+1.0°C on Acetaminophen)',
+  badges: ['PPD: Day 1 (C-Section)', 'Language: Tigrinya'],
   telemetry: [
     'Temp: 37.6°C',
     '⚠️ Flag: Antipyretic Masked Window (Acetaminophen Active)',
@@ -284,7 +284,7 @@ export const MERON_ESCALATION_ALERT: Alert = {
   ],
   sbar: {
     situation:
-      'PPD 4 Post-C-Section reporting 37.6°C with worsening surgical wound pain and rigors.',
+      'PPD 1 Post-C-Section reporting 37.6°C with worsening surgical wound pain and rigors.',
     background:
       'Primary C-Section. Scheduled Acetaminophen 500mg QID chemically suppressing standard >= 38.0°C fever spikes.',
     assessment:

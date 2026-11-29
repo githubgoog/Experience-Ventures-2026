@@ -117,6 +117,13 @@ interface QueueResult {
   patient_id?: string
 }
 
+interface ServerPatient {
+  id: string
+  day?: number
+  postpartumDay?: number
+  language_pref?: string
+}
+
 const SEVERITY: Record<'RED' | 'YELLOW' | 'GREEN', number> = {
   RED: 3,
   YELLOW: 2,
@@ -155,8 +162,22 @@ function parseTemp(text: string): number | null {
 function buildLiveUpdate(
   seed: Patient,
   entries: QueueResult[],
-  latestEntry: QueueResult,
+  latestEntry: QueueResult | undefined,
+  meta?: { postpartumDay?: number; language_pref?: string },
 ): LiveUpdate {
+  const day = meta?.postpartumDay ?? seed.postpartumDay
+  const langPref = meta?.language_pref ?? seed.language_pref
+
+  if (!latestEntry || entries.length === 0) {
+    return {
+      patient: {
+        ...structuredClone(seed),
+        postpartumDay: day,
+        language_pref: langPref,
+      },
+    }
+  }
+
   let highest: 'RED' | 'YELLOW' | 'GREEN' = 'GREEN'
   let latestTemp: number | null = null
   let alertEntry: QueueResult | null = null
@@ -176,6 +197,8 @@ function buildLiveUpdate(
   const clock = new Date(latestTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   const patient: Patient = {
     ...structuredClone(seed),
+    postpartumDay: day,
+    language_pref: langPref,
     status: highest,
     temp: latestTemp ?? seed.temp,
     lastCheckIn: `Today ${clock}`,
@@ -201,14 +224,14 @@ function buildLiveUpdate(
     raisedAt: parseTime(alertEntry.time),
     sla: highest === 'RED' ? 'SLA: Immediate' : 'SLA: Within 2h',
     badges: [
-      `PPD: Day ${seed.postpartumDay} (${seed.delivery})`,
+      `PPD: Day ${day} (${seed.delivery})`,
       `Language: ${seed.language}`,
       alertEntry.reason,
     ],
     telemetry,
     sbar: {
-      situation: `Patient reported via SMS: "${alertEntry.message}"`,
-      background: `${seed.delivery}, PPD ${seed.postpartumDay}, ${seed.language}-speaking, ${seed.prescribedMed}`,
+      situation: `PPD ${day} (${seed.delivery}) reported via SMS: "${alertEntry.message}"`,
+      background: `${seed.delivery}, PPD ${day}, ${seed.language}-speaking, ${seed.prescribedMed}`,
       assessment: alertEntry.reason,
       recommendation:
         highest === 'RED'
@@ -239,6 +262,7 @@ function createHybridApi(): CompanionApi {
     patients: new Map<string, Patient>(),
     alerts: new Map<string, Alert>(),
     entriesByPatient: new Map<string, QueueResult[]>(),
+    meta: new Map<string, { postpartumDay: number; language_pref?: string }>(),
     seen: new Set<string>(),
   }
 
@@ -261,9 +285,31 @@ function createHybridApi(): CompanionApi {
     return body.results ?? []
   }
 
-  /** Ingest new results (oldest first) into the store; returns the new updates. */
-  const ingest = (results: QueueResult[]): LiveUpdate[] => {
+  const fetchPatients = async (): Promise<ServerPatient[]> => {
+    const res = await fetch(`${base}/api/patients`)
+    if (!res.ok) throw new Error(`/api/patients -> ${res.status}`)
+    const body = (await res.json()) as { patients?: ServerPatient[] }
+    return body.patients ?? []
+  }
+
+  /** Ingest new queue results & patient metadata; returns updated LiveUpdates. */
+  const ingest = (results: QueueResult[], serverPatients: ServerPatient[]): LiveUpdate[] => {
     const touched = new Map<string, Patient>()
+
+    for (const sp of serverPatients) {
+      const seed = SEED_PATIENTS.find((p) => p.id === sp.id)
+      if (!seed) continue
+      const nextDay = sp.day ?? sp.postpartumDay ?? seed.postpartumDay
+      const nextPref = sp.language_pref
+      const prev = store.meta.get(seed.id)
+      const prevDay = prev?.postpartumDay ?? seed.postpartumDay
+      const prevPref = prev?.language_pref
+      if (prevDay !== nextDay || prevPref !== nextPref) {
+        store.meta.set(seed.id, { postpartumDay: nextDay, language_pref: nextPref })
+        touched.set(seed.id, seed)
+      }
+    }
+
     for (const r of [...results].reverse()) {
       const seed = resolvePatient(r)
       if (!seed) continue
@@ -280,7 +326,8 @@ function createHybridApi(): CompanionApi {
     for (const [patientId, seed] of touched.entries()) {
       const entries = store.entriesByPatient.get(patientId) ?? []
       const latest = entries[entries.length - 1]
-      const u = buildLiveUpdate(seed, entries, latest)
+      const meta = store.meta.get(patientId)
+      const u = buildLiveUpdate(seed, entries, latest, meta)
       const prevAlert = store.alerts.get(patientId)
       if (u.alert && prevAlert && prevAlert.id === u.alert.id && prevAlert.acknowledged) {
         u.alert.acknowledged = true
@@ -301,9 +348,12 @@ function createHybridApi(): CompanionApi {
     if (inFlight) return
     inFlight = true
     try {
-      const results = await fetchQueue()
+      const [results, serverPatients] = await Promise.all([
+        fetchQueue(),
+        fetchPatients().catch(() => [] as ServerPatient[]),
+      ])
       setConn('connected')
-      const fresh = ingest(results)
+      const fresh = ingest(results, serverPatients)
       if (notify && fresh.length > 0) {
         fresh.forEach((u) => {
           listeners.forEach((cb) =>

@@ -129,7 +129,7 @@ const OASIS = 'OASIS 3rd'
 
 // Seed snapshot for initial load: 14 Green, 1 Yellow (Maria G.), 1 Amber (Amina K.), 2 Red (Jessica L., Nadia H.).
 export const SEED_PATIENTS: Patient[] = [
-  P(1, 'Selam T.', CS, 4, 'Tigrinya', 'Today 08:30 AM', 36.6, 'GREEN', {
+  P(1, 'Meron T.', CS, 4, 'Tigrinya', 'Today 08:30 AM', 36.6, 'GREEN', {
     dob: '1996-04-12',
     riskFactors: 'G1P1 • Emergency C/S • PROM >18h',
     callbackPreference: 'Requested: Call Now',
@@ -259,8 +259,8 @@ export const SEED_ALERTS: Alert[] = [
   },
 ]
 
-// Delivered by the mock adapter when "Selam's text" arrives (mirrors a live WebSocket update).
-export const SELAM_ESCALATION_PATIENT: Patient = {
+// Delivered by the mock adapter when "Meron's text" arrives (mirrors a live WebSocket update).
+export const MERON_ESCALATION_PATIENT: Patient = {
   ...SEED_PATIENTS[0],
   lastCheckIn: 'Just now',
   smsDeliveryStatus: 'Delivered • Replied Just now',
@@ -269,7 +269,7 @@ export const SELAM_ESCALATION_PATIENT: Patient = {
   status: 'YELLOW',
 }
 
-export const SELAM_ESCALATION_ALERT: Alert = {
+export const MERON_ESCALATION_ALERT: Alert = {
   id: 'AL-1',
   patientId: 'PT-1041',
   status: 'YELLOW',

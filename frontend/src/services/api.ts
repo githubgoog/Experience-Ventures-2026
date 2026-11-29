@@ -2,8 +2,8 @@ import type { Alert, ConnectionState, LiveUpdate, Patient } from '../types'
 import {
   SEED_ALERTS,
   SEED_PATIENTS,
-  SELAM_ESCALATION_ALERT,
-  SELAM_ESCALATION_PATIENT,
+  MERON_ESCALATION_ALERT,
+  MERON_ESCALATION_PATIENT,
 } from '../data/seed'
 
 /**
@@ -12,7 +12,7 @@ import {
  *   VITE_API_URL=http://host:port     (Flask: /api/sms/queue, /api/patient/reply, /api/patient/messages)
  *   VITE_USE_MOCK=true|false          (defaults to true when VITE_API_URL is unset)
  *
- * Live mode is HYBRID: seed census/alerts plus live SMS triage overlaid on Selam T. (PT-1041).
+ * Live mode is HYBRID: seed census/alerts plus live SMS triage overlaid on Meron T. (PT-1041).
  */
 export interface CompanionApi {
   mode: 'mock' | 'live'
@@ -78,8 +78,8 @@ function createMockApi(): CompanionApi {
     },
     simulateIncomingText() {
       const update: LiveUpdate = {
-        patient: structuredClone(SELAM_ESCALATION_PATIENT),
-        alert: { ...structuredClone(SELAM_ESCALATION_ALERT), raisedAt: Date.now() },
+        patient: structuredClone(MERON_ESCALATION_PATIENT),
+        alert: { ...structuredClone(MERON_ESCALATION_ALERT), raisedAt: Date.now() },
       }
       listeners.forEach((l) => l(update))
     },
@@ -88,7 +88,7 @@ function createMockApi(): CompanionApi {
 
 // ---------------------------------------------------------------------------
 // HYBRID LIVE MODE
-// Seed census + seed alerts stay in place; Selam T. (PT-1041) is overlaid with
+// Seed census + seed alerts stay in place; Meron T. (PT-1041) is overlaid with
 // live SMS triage results from the Flask backend.
 // ---------------------------------------------------------------------------
 
@@ -112,7 +112,7 @@ interface QueueResult {
   time: string
 }
 
-const SELAM_BACKGROUND =
+const MERON_BACKGROUND =
   'C-Section, postpartum day 4, Tigrinya-speaking, on acetaminophen 500mg QID'
 
 /**
@@ -169,7 +169,7 @@ function buildLiveUpdate(r: QueueResult): LiveUpdate {
     telemetry,
     sbar: {
       situation: `Patient reported via SMS: "${r.message}"`,
-      background: SELAM_BACKGROUND,
+      background: MERON_BACKGROUND,
       assessment: r.reason,
       recommendation:
         r.level === 'RED'

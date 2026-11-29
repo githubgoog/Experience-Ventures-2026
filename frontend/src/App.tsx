@@ -434,7 +434,7 @@ export default function App() {
             onClick={() => api.simulateIncomingText?.()}
             className="rounded-sm border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 shadow-lg hover:bg-slate-800"
           >
-            2. Simulate Selam&apos;s Masked Fever Text
+            2. Simulate Meron&apos;s Masked Fever Text
           </button>
           <button
             type="button"

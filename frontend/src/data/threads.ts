@@ -1,4 +1,4 @@
-import type { Alert, Patient, PhoneMessage } from '../types'
+import type { Alert, Patient, PatientIntake, PhoneMessage } from '../types'
 
 export interface ThreadMsg {
   from: 'system' | 'nurse' | 'patient'
@@ -373,7 +373,96 @@ export function getPhoneSeed(p: Patient, live = false): PhoneMessage[] {
   }))
 }
 
-/** Clinical document built from the newest live SMS alert (replaces seed data for live patients). */
+const FLAG_LABELS: Record<string, string> = {
+  fever: 'Fever',
+  bleeding: 'Bleeding',
+  headache: 'Headache',
+  incision: 'Incision',
+  pain: 'Pain',
+  mood: 'Mood',
+}
+
+export interface LiveIntakeSummary {
+  doc: ClinicalDocument
+  flags: Set<string>
+  incisionText: string
+  lochiaText: string
+  systemicText: string
+  tempTrendText: string
+}
+
+/** Build the Clinical Summary purely from live /intake data (never falls back to seed text). */
+export function buildLiveIntakeSummary(
+  p: Patient,
+  intake: PatientIntake | null,
+  liveAlert?: Alert,
+): LiveIntakeSummary {
+  const entries = intake?.entries ?? []
+  const latest = intake?.latest ?? (entries.length ? entries[entries.length - 1] : null)
+
+  let latestTemp: number | null = null
+  for (let i = entries.length - 1; i >= 0; i--) {
+    if (entries[i].temp !== null) {
+      latestTemp = entries[i].temp
+      break
+    }
+  }
+  const hasAntipyretic = entries.some((e) => e.antipyretic)
+  const flagSet = new Set<string>()
+  for (const e of entries) {
+    for (const f of e.flags ?? []) flagSet.add(f.toLowerCase())
+  }
+  const readableFlags = [...flagSet].map((f) => FLAG_LABELS[f] ?? f)
+  const symptomsText = readableFlags.length ? readableFlags.join(', ') : 'Not reported'
+
+  const reason =
+    liveAlert?.reason ??
+    (latest ? `Triage level: ${latest.level}` : 'No SMS check-ins reported yet')
+
+  const chiefComplaint = latest
+    ? `${reason} — "${latest.text}"`
+    : 'Not reported'
+
+  const lastContact = liveAlert
+    ? `Today ${new Date(liveAlert.raisedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (live SMS)`
+    : latest
+      ? `Today ${new Date(Date.parse(latest.time)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (live SMS)`
+      : 'Not reported'
+
+  const tempTrendPoints = intake?.temp_trend ?? []
+  const tempTrendText = tempTrendPoints.length
+    ? tempTrendPoints.map((pt) => `PPD ${pt.day}: ${pt.temp.toFixed(1)}°C`).join(' → ')
+    : 'No temperatures reported yet'
+
+  const doc: ClinicalDocument = {
+    title: 'POST-DISCHARGE TRIAGE CLINICAL SUMMARY',
+    chiefComplaint,
+    sbar: {
+      situation: latest ? `${reason}: "${latest.text}"` : 'Not reported',
+      background: `PPD ${p.postpartumDay} • ${p.delivery}`,
+      assessment: latest
+        ? `${latest.level} • ${readableFlags.length ? readableFlags.join(', ') : 'No flags reported'}`
+        : 'Not reported',
+      recommendation: 'Nurse review and callback',
+    },
+    vitals: {
+      temp: latestTemp !== null ? `${latestTemp.toFixed(1)}°C` : 'Not reported',
+      antipyretic: hasAntipyretic ? 'Reported' : 'Not reported',
+      symptoms: symptomsText,
+      lastContact,
+    },
+    communicationPlan: `Primary language: ${p.language}. Live SMS thread active.`,
+  }
+
+  return {
+    doc,
+    flags: flagSet,
+    incisionText: flagSet.has('incision') ? 'Reported (incision flag)' : 'Not reported',
+    lochiaText: flagSet.has('bleeding') ? 'Reported (bleeding flag)' : 'Not reported',
+    systemicText: flagSet.has('fever') ? 'Reported (fever flag)' : 'Not reported',
+    tempTrendText,
+  }
+}
 export function getLiveClinicalDocument(p: Patient, a: Alert): ClinicalDocument {
   const temp = a.reportedTemp ?? null
   const antipyretic = a.telemetry.some((t) => /antipyretic/i.test(t))

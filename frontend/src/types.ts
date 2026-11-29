@@ -92,6 +92,28 @@ export interface PhoneMessage {
 
 export type ConnectionState = 'connected' | 'disconnected' | 'mock'
 
+export interface IntakeEntry {
+  day: number
+  time: string
+  text: string
+  level: 'GREEN' | 'YELLOW' | 'RED'
+  temp: number | null
+  antipyretic: boolean
+  flags: string[]
+}
+
+export interface IntakeTempPoint {
+  day: number
+  temp: number
+}
+
+export interface PatientIntake {
+  patient_id: string
+  entries: IntakeEntry[]
+  latest: IntakeEntry | null
+  temp_trend: IntakeTempPoint[]
+}
+
 export interface ChatMessage {
   id: string
   from: 'patient' | 'system'

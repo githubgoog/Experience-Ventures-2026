@@ -1,4 +1,4 @@
-import type { Alert, ConnectionState, LiveUpdate, Patient } from '../types'
+import type { Alert, ConnectionState, LiveUpdate, Patient, PatientIntake } from '../types'
 import {
   SEED_ALERTS,
   SEED_PATIENTS,
@@ -26,9 +26,10 @@ export interface CompanionApi {
   /** Mock mode only: rehearse the live-text triggers without the backend. */
   simulateFaqDeflection?: () => void
   simulateIncomingText?: () => void
-  /** Hybrid live mode only: nurse SMS reply + full thread (patient, AI, nurse) for a phone number. */
+  /** Hybrid live mode only: nurse SMS reply + full thread + patient intake. */
   sendNurseReply?: (phone: string, text: string) => Promise<void>
   fetchThread?: (phone: string) => Promise<ThreadEntry[]>
+  fetchIntake?: (patientId: string) => Promise<PatientIntake>
 }
 
 const API_URL = import.meta.env.VITE_API_URL as string | undefined
@@ -446,6 +447,11 @@ function createHybridApi(): CompanionApi {
       if (!res.ok) throw new Error(`/api/patient/thread -> ${res.status}`)
       const body = (await res.json()) as { messages?: ThreadEntry[] }
       return body.messages ?? []
+    },
+    async fetchIntake(patientId) {
+      const res = await fetch(`${base}/api/patients/${encodeURIComponent(patientId)}/intake`)
+      if (!res.ok) throw new Error(`/api/patients/${patientId}/intake -> ${res.status}`)
+      return (await res.json()) as PatientIntake
     },
   }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Check, Copy, FileText, Globe } from 'lucide-react'
-import type { Alert, Patient, PhoneMessage, Status } from '../types'
-import { getClinicalDocument, getLiveClinicalDocument, getPhoneSeed } from '../data/threads'
+import type { Alert, Patient, PatientIntake, PhoneMessage, Status } from '../types'
+import { buildLiveIntakeSummary, getClinicalDocument, getLiveClinicalDocument, getPhoneSeed } from '../data/threads'
 import { api, patientSmsPhone } from '../services/api'
 import { NursePhone } from './NursePhone'
 
@@ -43,6 +43,7 @@ export function PatientDetail({
   const [copiedAltPhone, setCopiedAltPhone] = useState(false)
   const [notes, setNotes] = useState<{ author: string; time: string; text: string }[]>([])
   const [noteDraft, setNoteDraft] = useState('')
+  const [intake, setIntake] = useState<PatientIntake | null>(null)
 
   useEffect(() => {
     setNotes([])
@@ -50,9 +51,39 @@ export function PatientDetail({
     setCopiedSbar(false)
     setCopiedPhone(false)
     setCopiedAltPhone(false)
+    setIntake(null)
   }, [patient.id])
 
-  const doc = liveAlert ? getLiveClinicalDocument(patient, liveAlert) : getClinicalDocument(patient)
+  useEffect(() => {
+    if (!isLive || !api.fetchIntake) return
+    let cancelled = false
+    let inFlight = false
+    const load = async () => {
+      if (inFlight || cancelled) return
+      inFlight = true
+      try {
+        const res = await api.fetchIntake!(patient.id)
+        if (!cancelled) setIntake(res)
+      } catch {
+        // Silent retry on next tick; live mode renders "Not reported" when intake is null.
+      } finally {
+        inFlight = false
+      }
+    }
+    void load()
+    const timer = window.setInterval(load, 3000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [isLive, patient.id])
+
+  const liveSummary = isLive ? buildLiveIntakeSummary(patient, intake, liveAlert) : null
+  const doc = liveSummary
+    ? liveSummary.doc
+    : liveAlert
+      ? getLiveClinicalDocument(patient, liveAlert)
+      : getClinicalDocument(patient)
   const isOutreachNoReply = patient.id === 'PT-1043' || patient.status === 'AMBER'
 
   const tone =
@@ -100,26 +131,31 @@ export function PatientDetail({
 
   const roStatus = READONLY_STATUS_LABEL[patient.status]
 
-  const incisionCheckpoint = isOutreachNoReply
-    ? 'Intact / no drainage (Last reported PPD 1)'
-    : patient.id === 'PT-1044'
-      ? 'Patient-reported: Redness + drainage'
-      : patient.id === 'PT-1041' && patient.status !== 'GREEN'
-        ? 'Patient-reported: Worsening pain'
-        : patient.id === 'PT-1042'
-          ? 'Patient-reported: Worsening perineal pain'
-          : patient.delivery === 'OASIS 3rd'
-            ? '3rd-degree repair'
-            : 'Patient-reported: Intact / no drainage'
+  const incisionCheckpoint = liveSummary
+    ? liveSummary.incisionText
+    : isOutreachNoReply
+      ? 'Intact / no drainage (Last reported PPD 1)'
+      : patient.id === 'PT-1044'
+        ? 'Patient-reported: Redness + drainage'
+        : patient.id === 'PT-1041' && patient.status !== 'GREEN'
+          ? 'Patient-reported: Worsening pain'
+          : patient.id === 'PT-1042'
+            ? 'Patient-reported: Worsening perineal pain'
+            : patient.delivery === 'OASIS 3rd'
+              ? '3rd-degree repair'
+              : 'Patient-reported: Intact / no drainage'
 
-  const lochiaCheckpoint = isOutreachNoReply
-    ? 'Normal, no foul odour (Last reported PPD 1)'
-    : patient.id === 'PT-1042'
-      ? 'Patient-reported: Foul odour'
-      : 'Patient-reported: Normal, no foul odour'
+  const lochiaCheckpoint = liveSummary
+    ? liveSummary.lochiaText
+    : isOutreachNoReply
+      ? 'Normal, no foul odour (Last reported PPD 1)'
+      : patient.id === 'PT-1042'
+        ? 'Patient-reported: Foul odour'
+        : 'Patient-reported: Normal, no foul odour'
 
-  const systemicSigns =
-    patient.id === 'PT-1044' || (patient.id === 'PT-1041' && patient.status !== 'GREEN')
+  const systemicSigns = liveSummary
+    ? liveSummary.systemicText
+    : patient.id === 'PT-1044' || (patient.id === 'PT-1041' && patient.status !== 'GREEN')
       ? 'Shaking chills / rigors reported'
       : patient.id === 'PT-1052'
         ? 'Chills / rigors reported'
@@ -128,6 +164,13 @@ export function PatientDetail({
           : isOutreachNoReply
             ? 'Unknown (No reply today)'
             : 'None reported'
+
+  const tempTrendDisplay = liveSummary
+    ? liveSummary.tempTrendText
+    : (patient.tempTrend ??
+      (patient.temp !== null
+        ? `PPD ${patient.postpartumDay}: ${patient.temp.toFixed(1)}°C`
+        : 'No reply today'))
 
   const callbackDisplay = isOutreachNoReply ? 'Not set (No reply)' : patient.callbackPreference
 
@@ -451,10 +494,7 @@ export function PatientDetail({
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">TEMP TREND</div>
                   <div className="font-mono font-bold text-slate-900 tabular-nums">
-                    {patient.tempTrend ??
-                      (patient.temp !== null
-                        ? `PPD ${patient.postpartumDay}: ${patient.temp.toFixed(1)}°C`
-                        : 'No reply today')}
+                    {tempTrendDisplay}
                   </div>
                 </div>
               </div>
@@ -503,6 +543,47 @@ export function PatientDetail({
                 </button>
               </form>
             </div>
+
+            {isLive && (
+              <div>
+                <h3 className="mb-1.5 border-b border-slate-200 pb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
+                  6. Patient messages
+                </h3>
+                {intake && intake.entries.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {[...intake.entries].reverse().map((entry, idx) => {
+                      const d = new Date(entry.time)
+                      const timeLabel = Number.isNaN(d.getTime())
+                        ? entry.time
+                        : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                      const badgeCls =
+                        entry.level === 'RED'
+                          ? 'bg-red-100 text-red-800 border-red-300'
+                          : entry.level === 'YELLOW'
+                            ? 'bg-amber-100 text-amber-800 border-amber-300'
+                            : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                      return (
+                        <div key={`${entry.time}-${idx}`} className="border border-slate-200 bg-slate-50 p-2 text-[11px]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono font-semibold text-slate-700">
+                              PPD {entry.day} • {timeLabel}
+                            </span>
+                            <span className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-bold ${badgeCls}`}>
+                              {entry.level}
+                            </span>
+                          </div>
+                          <div className="mt-1 text-slate-900">{entry.text}</div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="border border-slate-200 bg-slate-50 p-2 text-[11px] text-slate-500">
+                    Not reported
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="border-t border-slate-200 pt-2 text-[10px] text-slate-500">
               Auto-formatted from SMS check-ins for nurse review. Descriptive

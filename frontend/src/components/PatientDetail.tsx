@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Check, Copy, FileText, Globe } from 'lucide-react'
 import type { Alert, Patient, PhoneMessage, Status } from '../types'
 import { getClinicalDocument, getLiveClinicalDocument, getPhoneSeed } from '../data/threads'
-import { api, LIVE_PATIENT_ID, LIVE_PATIENT_PHONE } from '../services/api'
+import { api, patientSmsPhone } from '../services/api'
 import { NursePhone } from './NursePhone'
 
 interface Props {
@@ -31,7 +31,7 @@ export function PatientDetail({
   onReclassify,
   onBack,
 }: Props) {
-  const isLive = api.mode === 'live' && patient.id === LIVE_PATIENT_ID
+  const isLive = api.mode === 'live'
   const seedMessages = useMemo(
     () => [...getPhoneSeed(patient, isLive), ...(extraMessages ?? [])],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -195,7 +195,7 @@ export function PatientDetail({
           <NursePhone
             patient={patient}
             seedMessages={seedMessages}
-            livePhone={isLive ? LIVE_PATIENT_PHONE : undefined}
+            livePhone={isLive ? patientSmsPhone(patient.id) : undefined}
           />
         </section>
 

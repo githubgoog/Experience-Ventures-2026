@@ -39,7 +39,7 @@ function chime() {
   }
 }
 
-const PRIORITY = { RED: 0, YELLOW: 1, AMBER: 2 } as const
+const PRIORITY = { RED: 0, YELLOW: 1, AMBER: 1 } as const
 
 export default function App() {
   const [census, setCensus] = useState<Patient[]>([])
@@ -97,12 +97,17 @@ export default function App() {
     const alert = u.alert
     if (alert) {
       if (alert.status !== 'AMBER' && chimeRef.current) chime()
-      setAlerts((prev) => [...prev.filter((a) => a.id !== alert.id), alert])
+      setAlerts((prev) => [
+        ...prev.filter((a) => a.patientId !== alert.patientId && a.id !== alert.id),
+        alert,
+      ])
       setNewAlertIds((s) => new Set(s).add(alert.id))
       window.setTimeout(
         () => setNewAlertIds((s) => { const n = new Set(s); n.delete(alert.id); return n }),
         1500,
       )
+    } else if (u.patient.status === 'GREEN') {
+      setAlerts((prev) => prev.filter((a) => a.patientId !== u.patient.id))
     }
   }, [])
 
@@ -254,13 +259,13 @@ export default function App() {
     showToast(`${target.name} reclassified to ${nextStatus}`)
   }
 
-  // Sort strictly by Acuity (RED -> YELLOW), then longest wait time (oldest raisedAt first).
+  // Sort strictly by Acuity (RED -> YELLOW/AMBER), ties by most recent first (b.raisedAt - a.raisedAt).
   const clinicalQueue = alerts
     .filter((a) => a.status === 'RED' || a.status === 'YELLOW')
-    .sort((a, b) => PRIORITY[a.status] - PRIORITY[b.status] || a.raisedAt - b.raisedAt)
+    .sort((a, b) => PRIORITY[a.status] - PRIORITY[b.status] || b.raisedAt - a.raisedAt)
   const adminQueue = alerts
     .filter((a) => a.status === 'AMBER')
-    .sort((a, b) => a.raisedAt - b.raisedAt)
+    .sort((a, b) => b.raisedAt - a.raisedAt)
   const activeQueue = worklistView === 'clinical' ? clinicalQueue : adminQueue
   const byId = new Map(census.map((p) => [p.id, p]))
 

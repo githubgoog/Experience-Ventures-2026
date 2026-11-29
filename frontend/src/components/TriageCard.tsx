@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import type { Alert, Patient } from '../types'
 import { Dot } from './MetricsStrip'
-import { LIVE_PATIENT_PHONE } from '../services/api'
+import { api, patientSmsPhone } from '../services/api'
 import { SmsThreadModal } from './SmsThreadModal'
 
 const TOP = {
@@ -46,7 +46,7 @@ export function TriageCard({
     alert.badges.find((b) => b.startsWith('PPD') || b.startsWith('POD'))?.replace('POD:', 'PPD:') ??
     `PPD: Day ${patient.postpartumDay}`
   const mock = (label: string) => onAction(`${label} — ${patient.name} (mock action)`)
-  const isLive = alert.id.startsWith('sms-')
+  const isLive = api.mode === 'live' && alert.id.startsWith('sms-')
   const [threadOpen, setThreadOpen] = useState(false)
   const [copiedPhone, setCopiedPhone] = useState(false)
   const [now, setNow] = useState(() => Date.now())
@@ -188,7 +188,7 @@ export function TriageCard({
       {threadOpen && (
         <SmsThreadModal
           patient={patient}
-          phone={LIVE_PATIENT_PHONE}
+          phone={patientSmsPhone(patient.id)}
           onClose={() => setThreadOpen(false)}
         />
       )}

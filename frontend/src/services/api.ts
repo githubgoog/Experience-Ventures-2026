@@ -88,12 +88,15 @@ function createMockApi(): CompanionApi {
 
 // ---------------------------------------------------------------------------
 // HYBRID LIVE MODE
-// Seed census + seed alerts stay in place; Meron T. (PT-1041) is overlaid with
-// live SMS triage results from the Flask backend.
+// Seed census + seed alerts stay in place; any patient with live SMS entries
+// from the backend is overlaid with their live triage status & alert.
 // ---------------------------------------------------------------------------
 
-export const LIVE_PATIENT_ID = 'PT-1041'
-export const LIVE_PATIENT_PHONE = '+15551234567'
+/** Server phone rule: +1555000 + last 4 digits of patient id, except PT-1041 (+15551234567). */
+export function patientSmsPhone(patientId: string): string {
+  if (patientId === 'PT-1041') return '+15551234567'
+  return `+1555000${patientId.slice(-4)}`
+}
 
 /** One message from GET /api/patient/thread (already sorted oldest first). */
 export interface ThreadEntry {
@@ -105,15 +108,28 @@ export interface ThreadEntry {
 }
 
 interface QueueResult {
+  id?: string
   from: string
   level: 'RED' | 'YELLOW' | 'GREEN'
   message: string
   reason: string
   time: string
+  patient_id?: string
 }
 
-const MERON_BACKGROUND =
-  'C-Section, postpartum day 4, Tigrinya-speaking, on acetaminophen 500mg QID'
+const SEVERITY: Record<'RED' | 'YELLOW' | 'GREEN', number> = {
+  RED: 3,
+  YELLOW: 2,
+  GREEN: 1,
+}
+
+function resolvePatient(r: QueueResult): Patient | undefined {
+  if (r.patient_id) {
+    const byId = SEED_PATIENTS.find((p) => p.id === r.patient_id)
+    if (byId) return byId
+  }
+  return SEED_PATIENTS.find((p) => patientSmsPhone(p.id) === r.from)
+}
 
 /**
  * Backend sends ISO timestamps in UTC (with a +00:00 offset, microsecond precision).
@@ -136,52 +152,81 @@ function parseTemp(text: string): number | null {
   return null
 }
 
-function buildLiveUpdate(r: QueueResult): LiveUpdate {
-  const seed = SEED_PATIENTS.find((p) => p.id === LIVE_PATIENT_ID)!
-  const temp = parseTemp(r.message)
+function buildLiveUpdate(
+  seed: Patient,
+  entries: QueueResult[],
+  latestEntry: QueueResult,
+): LiveUpdate {
+  let highest: 'RED' | 'YELLOW' | 'GREEN' = 'GREEN'
+  let latestTemp: number | null = null
+  let alertEntry: QueueResult | null = null
+
+  for (const e of entries) {
+    if (SEVERITY[e.level] > SEVERITY[highest]) {
+      highest = e.level
+      alertEntry = e
+    } else if (SEVERITY[e.level] === SEVERITY[highest] && e.level !== 'GREEN') {
+      alertEntry = e
+    }
+    const t = parseTemp(e.message)
+    if (t !== null) latestTemp = t
+  }
+
+  const latestTime = parseTime(latestEntry.time)
+  const clock = new Date(latestTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   const patient: Patient = {
     ...structuredClone(seed),
-    status: r.level,
-    temp,
-    lastCheckIn: 'Just now',
+    status: highest,
+    temp: latestTemp ?? seed.temp,
+    lastCheckIn: `Today ${clock}`,
+    smsDeliveryStatus: `Delivered • Replied Today ${clock}`,
   }
-  if (r.level === 'GREEN') return { patient }
+  if (highest === 'GREEN' || !alertEntry) return { patient }
 
-  const lower = r.message.toLowerCase()
+  const lower = alertEntry.message.toLowerCase()
+  const parsedAlertTemp = parseTemp(alertEntry.message)
   const telemetry: string[] = []
-  if (temp !== null) telemetry.push(`Reported temp: ${temp.toFixed(1)}°C`)
+  if (parsedAlertTemp !== null) telemetry.push(`Reported temp: ${parsedAlertTemp.toFixed(1)}°C`)
   if (/tylenol|advil|acetaminophen|ibuprofen|paracetamol/.test(lower))
     telemetry.push('⚠️ Flag: Antipyretic reported')
   if (/pain/.test(lower) && /wors|more|bad|increas|sharp/.test(lower))
     telemetry.push('Worsening pain')
   if (telemetry.length === 0) telemetry.push('Free-text SMS check-in')
 
+  const entryKey = alertEntry.id ?? alertEntry.time
   const alert: Alert = {
-    id: `sms-${r.time}`,
-    patientId: LIVE_PATIENT_ID,
-    status: r.level,
-    raisedAt: parseTime(r.time),
+    id: `sms-${seed.id}-${entryKey}`,
+    patientId: seed.id,
+    status: highest,
+    raisedAt: parseTime(alertEntry.time),
+    sla: highest === 'RED' ? 'SLA: Immediate' : 'SLA: Within 2h',
     badges: [
       `PPD: Day ${seed.postpartumDay} (${seed.delivery})`,
       `Language: ${seed.language}`,
-      r.reason,
+      alertEntry.reason,
     ],
     telemetry,
     sbar: {
-      situation: `Patient reported via SMS: "${r.message}"`,
-      background: MERON_BACKGROUND,
-      assessment: r.reason,
+      situation: `Patient reported via SMS: "${alertEntry.message}"`,
+      background: `${seed.delivery}, PPD ${seed.postpartumDay}, ${seed.language}-speaking, ${seed.prescribedMed}`,
+      assessment: alertEntry.reason,
       recommendation:
-        r.level === 'RED'
-          ? 'Patient instructed to call 911 / go to ER. Nurse to confirm contact immediately. Interpreter required (Tigrinya).'
-          : 'Nurse callback required. Interpreter required (Tigrinya).',
+        highest === 'RED'
+          ? `Automated 911/ED directive issued. RN to call patient immediately via desk phone${seed.language !== 'English' ? ` (${seed.language} Lingotec OPI required)` : ''} to confirm 911/ED transit.`
+          : `Nurse callback required.${seed.language !== 'English' ? ` Interpreter required (${seed.language}).` : ''}`,
     },
-    interpreterLanguage: 'Tigrinya',
-    primaryAction: { kind: 'interpreter', label: 'Launch Tigrinya Phone Encounter' },
+    interpreterLanguage: seed.language !== 'English' ? seed.language : undefined,
+    primaryAction: {
+      kind: seed.language !== 'English' ? 'interpreter' : 'protocol',
+      label:
+        seed.language !== 'English'
+          ? `Bridge ${seed.language} Interpreter`
+          : 'Confirm ED / Protocol',
+    },
     acknowledged: false,
-    reason: r.reason,
-    message: r.message,
-    reportedTemp: temp,
+    reason: alertEntry.reason,
+    message: alertEntry.message,
+    reportedTemp: parsedAlertTemp,
   }
   return { patient, alert }
 }
@@ -191,8 +236,9 @@ function createHybridApi(): CompanionApi {
 
   // Module-level live store (survives the 15s getCensus/getAlerts refresh).
   const store = {
-    patient: null as Patient | null,
+    patients: new Map<string, Patient>(),
     alerts: new Map<string, Alert>(),
+    entriesByPatient: new Map<string, QueueResult[]>(),
     seen: new Set<string>(),
   }
 
@@ -205,15 +251,35 @@ function createHybridApi(): CompanionApi {
 
   /** Ingest new results (oldest first) into the store; returns the new updates. */
   const ingest = (results: QueueResult[]): LiveUpdate[] => {
-    const fresh: LiveUpdate[] = []
+    const touched = new Map<string, Patient>()
     for (const r of [...results].reverse()) {
-      if (r.from !== LIVE_PATIENT_PHONE) continue
-      const key = `${r.time}|${r.from}`
+      const seed = resolvePatient(r)
+      if (!seed) continue
+      const key = r.id ? `${seed.id}|${r.id}` : `${seed.id}|${r.time}|${r.from}`
       if (store.seen.has(key)) continue
       store.seen.add(key)
-      const u = buildLiveUpdate(r)
-      store.patient = u.patient
-      if (u.alert) store.alerts.set(u.alert.id, u.alert)
+      const list = store.entriesByPatient.get(seed.id) ?? []
+      list.push(r)
+      store.entriesByPatient.set(seed.id, list)
+      touched.set(seed.id, seed)
+    }
+
+    const fresh: LiveUpdate[] = []
+    for (const [patientId, seed] of touched.entries()) {
+      const entries = store.entriesByPatient.get(patientId) ?? []
+      const latest = entries[entries.length - 1]
+      const u = buildLiveUpdate(seed, entries, latest)
+      const prevAlert = store.alerts.get(patientId)
+      if (u.alert && prevAlert && prevAlert.id === u.alert.id && prevAlert.acknowledged) {
+        u.alert.acknowledged = true
+        u.alert.assignedTo = prevAlert.assignedTo
+      }
+      store.patients.set(patientId, u.patient)
+      if (u.alert) {
+        store.alerts.set(patientId, u.alert)
+      } else {
+        store.alerts.delete(patientId)
+      }
       fresh.push(u)
     }
     return fresh
@@ -233,11 +299,12 @@ function createHybridApi(): CompanionApi {
 
   const merged = {
     census: (): Patient[] =>
-      structuredClone(SEED_PATIENTS).map((p) =>
-        p.id === LIVE_PATIENT_ID && store.patient ? structuredClone(store.patient) : p,
-      ),
+      structuredClone(SEED_PATIENTS).map((p) => {
+        const live = store.patients.get(p.id)
+        return live ? structuredClone(live) : p
+      }),
     alerts: (): Alert[] => [
-      ...structuredClone(SEED_ALERTS),
+      ...structuredClone(SEED_ALERTS).filter((a) => !store.patients.has(a.patientId)),
       ...[...store.alerts.values()].map((a) => structuredClone(a)),
     ],
   }

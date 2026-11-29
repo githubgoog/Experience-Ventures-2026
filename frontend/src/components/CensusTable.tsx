@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
 import type { Patient } from '../types'
 import type { Tab } from './Header'
 
@@ -28,7 +27,6 @@ export function CensusTable({
   onOpenEnroll: () => void
 }) {
   const [q, setQ] = useState('')
-  const [stableExpanded, setStableExpanded] = useState(false)
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -40,10 +38,6 @@ export function CensusTable({
         )
       : census
   }, [census, q])
-
-  const activeRows = rows.filter((p) => p.status !== 'GREEN')
-  const stableRows = rows.filter((p) => p.status === 'GREEN')
-  const showStableRows = stableExpanded || q.trim().length > 0
 
   const renderRow = (p: Patient, i: number) => (
     <tr
@@ -117,31 +111,7 @@ export function CensusTable({
             </tr>
           </thead>
           <tbody>
-            {activeRows.map((p, i) => renderRow(p, i))}
-            {stableRows.length > 0 && (
-              <tr className="border-b border-slate-200 bg-emerald-50/50">
-                <td colSpan={8} className="px-3 py-2">
-                  <button
-                    type="button"
-                    onClick={() => setStableExpanded((v) => !v)}
-                    className="flex w-full items-center justify-between text-left text-xs font-semibold text-emerald-900 hover:text-emerald-700"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      {showStableRows ? (
-                        <ChevronDown className="h-3.5 w-3.5" />
-                      ) : (
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      )}
-                      {stableRows.length} Mother{stableRows.length === 1 ? '' : 's'} Recovering Normally — 0 Actions Required
-                    </span>
-                    <span className="rounded-sm border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                      {showStableRows ? 'Collapse Stable Rows' : 'Expand Stable Cohort'}
-                    </span>
-                  </button>
-                </td>
-              </tr>
-            )}
-            {showStableRows && stableRows.map((p, i) => renderRow(p, i))}
+            {rows.map((p, i) => renderRow(p, i))}
             {rows.length === 0 && (
               <tr><td colSpan={8} className="px-3 py-4 text-center text-slate-400">No matching patients</td></tr>
             )}

@@ -24,6 +24,20 @@ export const DEFAULT_PATIENT = {
  */
 export const TEST_CONTACT = { id: "TEST-UNKNOWN", name: "Alex R.", phone: "+15559990000" } as const;
 
+/** The patient "Reset Meron to Day 4" rebuilds for the live demo. */
+export const DEMO_PATIENT = { id: "PT-1041", name: "Meron T.", phone: "+15551234567" } as const;
+/**
+ * Her Days 1-3 history. Each was checked against the live server and comes back GREEN
+ * ("No symptoms reported"): plain statements, temperature under 37.5, no symptom words or questions.
+ */
+export const DEMO_HISTORY = [
+  "Hi, I'm home now. Temperature 36.8, feeling a bit tired.",
+  "Temperature 36.9. Resting and feeding the baby.",
+  "Temperature 37.0. Walking around a little and eating well.",
+] as const;
+/** Per-step wait for a server reply or check-in (a cold model can take ~40s). */
+export const DEMO_STEP_TIMEOUT_MS = 60000;
+
 export const SELECTED_PATIENT_KEY = "phone_demo_selected_patient";
 export const DAY_PRESETS = [1, 3, 7, 14, 21, 42] as const;
 /** How long to show typing dots waiting for a proactive check-in after a day change. */

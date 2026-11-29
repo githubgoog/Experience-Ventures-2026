@@ -107,9 +107,9 @@ export function setPatientDay(id: string, day: number): Promise<void> {
   return postJson(`/api/patients/${encodeURIComponent(id)}/day`, { day });
 }
 
-/** Clears one patient's conversation and day override. */
-export function resetPatient(phone: string): Promise<void> {
-  return postJson("/api/patients/reset", { phone });
+/** Clears one patient's conversation and day override. Pass the id too when it is known. */
+export function resetPatient(phone: string, patientId?: string): Promise<void> {
+  return postJson("/api/patients/reset", patientId ? { phone, patient_id: patientId } : { phone });
 }
 
 const SENDERS: readonly Sender[] = ["patient", "care-team", "nurse"];

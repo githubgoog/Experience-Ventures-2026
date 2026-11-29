@@ -4,6 +4,9 @@ import {
   DEFAULT_PATIENT,
   POLL_MS,
   PROACTIVE_WAIT_MS,
+  DEMO_HISTORY,
+  DEMO_PATIENT,
+  DEMO_STEP_TIMEOUT_MS,
   SELECTED_PATIENT_KEY,
   TEST_CONTACT,
   openingMessage,
@@ -13,8 +16,11 @@ import type { PatientsStatus, ScanResult } from "./components/ControlPanel";
 import Phone from "./components/Phone";
 import SafetyTestCard from "./components/SafetyTestCard";
 import DemoTextsCard from "./components/DemoTextsCard";
+import type { DemoRunState } from "./components/DemoTextsCard";
 import { quickFillsFor } from "./quickFills";
 import type { ConnectionState, Message, PatientRecord, ThreadMessage } from "./types";
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const uid = () =>
   globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -211,15 +217,16 @@ export default function App() {
   }, [phone, threadKey, stopWaitingForCheckIn]);
 
   // ---- actions -----------------------------------------------------------
+  /** Resolves true once the server accepted the text, false if it failed or the chat was switched away. */
   const deliver = useCallback(
-    async (id: string, text: string) => {
+    async (id: string, text: string): Promise<boolean> => {
       const myEpoch = epoch.current;
       const isTest = phone === TEST_CONTACT.phone;
       if (isTest) setTestIgnored(false);
       setPending((n) => n + 1);
       try {
         const reply = await sendInbound(phone, text);
-        if (myEpoch !== epoch.current) return;
+        if (myEpoch !== epoch.current) return false;
         setConnection("ok");
         // Never fabricate a reply bubble: an empty reply for the unknown number is the point of the test.
         if (isTest && !reply) setTestIgnored(true);
@@ -229,11 +236,13 @@ export default function App() {
         // A reply may have set the patient's language (e.g. they answered the language menu);
         // reload the records so the chips switch right away.
         if (!isTest) void scan(true);
+        return true;
       } catch (err) {
         console.warn("sendInbound failed:", err);
-        if (myEpoch !== epoch.current) return;
+        if (myEpoch !== epoch.current) return false;
         setConnection("error");
         setOptimistic((prev) => prev.map((m) => (m.id === id ? { ...m, status: "failed" as const } : m)));
+        return false;
       } finally {
         if (myEpoch === epoch.current) setPending((n) => Math.max(0, n - 1));
       }
@@ -249,7 +258,7 @@ export default function App() {
         ...prev,
         { id, sender: "patient", text, time: new Date().toISOString(), status: "sending", baseline },
       ]);
-      void deliver(id, text);
+      return deliver(id, text);
     },
     [deliver],
   );
@@ -291,9 +300,10 @@ export default function App() {
     setTestIgnored(false);
   }
 
-  async function changeDay(day: number) {
+  /** force: post the day even if it equals the current one. Resolves true once the server accepted it. */
+  async function changeDay(day: number, force = false): Promise<boolean> {
     const target = selected;
-    if (testActive || day < 1 || day === target.day) return;
+    if (testActive || day < 1 || (!force && day === target.day)) return false;
     setNotice(null);
     const previous = target.day;
     patchDay(target.id, day);
@@ -308,15 +318,108 @@ export default function App() {
 
     try {
       await setPatientDay(target.id, day);
-      if (myEpoch !== epoch.current) return;
+      if (myEpoch !== epoch.current) return false;
       void pollNow.current();
       void scan(true);
+      return true;
     } catch (err) {
       console.warn("setPatientDay failed:", err);
-      if (myEpoch !== epoch.current) return;
+      if (myEpoch !== epoch.current) return false;
       patchDay(target.id, previous);
       stopWaitingForCheckIn();
       setNotice(`Could not change ${target.name} to Day ${day}. Is the care server running?`);
+      return false;
+    }
+  }
+
+  // ---- "Reset Meron to Day 4" ---------------------------------------------
+  // Rebuilds her demo history through the real pipeline: the same day control and send path as the UI.
+  const [demoRun, setDemoRun] = useState<DemoRunState>({ kind: "idle" });
+  const demoRunning = useRef(false);
+  // The runner awaits across renders; read the current selection and actions through this ref.
+  const latest = useRef({ selected, handleSend, changeDay });
+  useEffect(() => {
+    latest.current = { selected, handleSend, changeDay };
+  });
+
+  async function resetDemoPatient() {
+    if (demoRunning.current) return; // a double click must not start a second run
+    demoRunning.current = true;
+    const started = Date.now();
+    const { id, phone: demoPhone, name } = DEMO_PATIENT;
+
+    const threadIds = async () => new Set((await fetchThread(demoPhone)).map((m) => m.id));
+    async function waitFor(what: string, baseline: ReadonlySet<string>, match: (m: ThreadMessage) => boolean) {
+      const end = Date.now() + DEMO_STEP_TIMEOUT_MS;
+      while (Date.now() < end) {
+        try {
+          if ((await fetchThread(demoPhone)).some((m) => !baseline.has(m.id) && match(m))) return;
+        } catch {
+          // keep polling until the step times out
+        }
+        await sleep(1500);
+      }
+      throw new Error(`no ${what} within ${DEMO_STEP_TIMEOUT_MS / 1000}s`);
+    }
+    const isCheckIn = (m: ThreadMessage) => m.sender === "care-team" && m.proactive === true;
+    const isReply = (m: ThreadMessage) => m.sender !== "patient";
+
+    const setDay = (day: number, what: string) => async () => {
+      const baseline = await threadIds();
+      if (latest.current.selected.id !== id) throw new Error(`${name} (${id}) is not on the dashboard`);
+      if (!(await latest.current.changeDay(day, true))) throw new Error(`the server did not accept Day ${day}`);
+      await waitFor(what, baseline, isCheckIn);
+    };
+    const send = (text: string, wait: "reply" | "check-in") => async () => {
+      const baseline = await threadIds();
+      if (!(await latest.current.handleSend(text))) throw new Error(`could not send "${text}"`);
+      if (wait === "reply") await waitFor("reply", baseline, isReply);
+      else await waitFor("Day 1 check-in", baseline, isCheckIn);
+    };
+
+    const steps: { label: string; run: () => Promise<void> }[] = [
+      {
+        label: "Clear her conversation",
+        run: async () => {
+          setNotice(null);
+          setTestActive(false);
+          setTestIgnored(false);
+          setSelectedId(id);
+          storeId(id);
+          await resetPatient(demoPhone, id);
+          clearLocalThread();
+          await scan(true);
+        },
+      },
+      { label: "Day 1: language question", run: setDay(1, "language question") },
+      { label: 'Reply "1" (English)', run: send("1", "check-in") },
+      { label: "Day 1 text", run: send(DEMO_HISTORY[0], "reply") },
+      { label: "Day 2 check-in", run: setDay(2, "Day 2 check-in") },
+      { label: "Day 2 text", run: send(DEMO_HISTORY[1], "reply") },
+      { label: "Day 3 check-in", run: setDay(3, "Day 3 check-in") },
+      { label: "Day 3 text", run: send(DEMO_HISTORY[2], "reply") },
+      { label: "Day 4 check-in", run: setDay(4, "Day 4 check-in") },
+    ];
+
+    let current = 0;
+    try {
+      for (const [i, step] of steps.entries()) {
+        current = i;
+        setDemoRun({ kind: "running", step: i + 1, total: steps.length, label: step.label });
+        await step.run();
+      }
+      setDemoRun({ kind: "done", seconds: Math.round((Date.now() - started) / 1000) });
+    } catch (err) {
+      console.warn("Reset demo patient failed:", err);
+      const step = steps[current]!;
+      setDemoRun({
+        kind: "failed",
+        message: `Step ${current + 1}/${steps.length} (${step.label}) failed: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      });
+    } finally {
+      demoRunning.current = false;
     }
   }
 
@@ -368,6 +471,8 @@ export default function App() {
           sendsAs={testActive ? TEST_CONTACT.name : selected.name || null}
           busy={pending > 0}
           onSend={handleSend}
+          reset={demoRun}
+          onReset={() => void resetDemoPatient()}
         />
       </div>
       <Phone

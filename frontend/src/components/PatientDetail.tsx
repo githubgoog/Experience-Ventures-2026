@@ -107,16 +107,17 @@ export function PatientDetail({
             <span className={`inline-block h-2.5 w-2.5 rounded-full ${statusDotClass}`} />
             {patient.name}
           </b>
-          <span className="font-mono">MRN: {patient.id}</span>
-          {patient.dob && <span className="font-mono">DOB: {patient.dob}</span>}
+          <span className="font-mono tabular-nums">MRN: {patient.id}</span>
+          {patient.dob && <span>DOB: <span className="font-mono tabular-nums">{patient.dob}</span></span>}
           <span>
             PPD: Day {patient.postpartumDay} ({patient.delivery})
           </span>
           <span>Language: {patient.language}</span>
-          <span className="font-mono">
-            {patient.temp === null
-              ? 'Temp: —'
-              : `Temp: ${patient.temp.toFixed(1)}°C`}
+          <span>
+            Temp:{' '}
+            <span className="font-mono tabular-nums">
+              {patient.temp === null ? '—' : `${patient.temp.toFixed(1)}°C`}
+            </span>
           </span>
         </div>
 
@@ -171,14 +172,14 @@ export function PatientDetail({
                 </span>
               )}
             </div>
-            <span className="font-mono text-[11px] text-slate-500">
-              MRN: {patient.id} • PPD {patient.postpartumDay}
+            <span className="text-[11px] text-slate-500">
+              MRN: <span className="font-mono tabular-nums">{patient.id}</span> • PPD {patient.postpartumDay}
             </span>
           </div>
 
           <div className="space-y-4 p-4 text-xs">
             {/* Top Summary Grid including Prescribed Discharge Analgesics */}
-            <div className="grid grid-cols-2 gap-2 border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 border border-slate-200 bg-slate-50 p-3 text-[11px] sm:grid-cols-5">
               <div>
                 <div className="text-slate-500">PATIENT</div>
                 <div className="font-bold text-slate-900">{patient.name}</div>
@@ -214,10 +215,10 @@ export function PatientDetail({
               <h3 className="mb-1.5 border-b border-slate-200 pb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
                 1. Pertinent Telemetry &amp; Vitals
               </h3>
-              <div className="grid grid-cols-2 gap-2 font-mono text-[11px] sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">TEMPERATURE</div>
-                  <div className="font-bold text-slate-900">{doc.vitals.temp}</div>
+                  <div className="font-mono font-bold text-slate-900 tabular-nums">{doc.vitals.temp}</div>
                 </div>
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">ANTIPYRETIC</div>
@@ -229,7 +230,7 @@ export function PatientDetail({
                 </div>
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">LAST CONTACT</div>
-                  <div className="font-bold text-slate-900">{doc.vitals.lastContact}</div>
+                  <div className="font-mono font-bold text-slate-900 tabular-nums">{doc.vitals.lastContact}</div>
                 </div>
               </div>
             </div>
@@ -257,7 +258,7 @@ export function PatientDetail({
                   )}
                 </button>
               </div>
-              <div className="space-y-1.5 border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] leading-relaxed text-slate-800">
+              <div className="space-y-1.5 border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-800">
                 <div>
                   <b>S (Situation):</b> {doc.sbar.situation}
                 </div>
@@ -285,11 +286,11 @@ export function PatientDetail({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-2 border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-2 border border-slate-200 bg-slate-50 p-2.5 text-[11px] sm:grid-cols-3">
                   <div>
                     <div className="text-slate-500">PATIENT PHONE (DESK DIAL)</div>
                     <div className="mt-0.5 flex items-center gap-2">
-                      <span className="font-bold text-slate-900">{patient.phone}</span>
+                      <span className="font-mono font-bold text-slate-900 tabular-nums">{patient.phone}</span>
                       <button
                         type="button"
                         onClick={copyPhone}
@@ -329,7 +330,7 @@ export function PatientDetail({
               <h3 className="mb-1.5 border-b border-slate-200 pb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
                 4. Postpartum Checkpoints
               </h3>
-              <div className="grid grid-cols-2 gap-2 font-mono text-[11px] sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">INCISION / PERINEUM</div>
                   <div className="font-bold text-slate-900">

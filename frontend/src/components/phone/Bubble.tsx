@@ -33,13 +33,13 @@ export function Bubble({ message, patientLabel, firstInGroup, lastInGroup, timeT
     message.sender === 'patient'
       ? 'bg-[#E9E9EB] text-[#1c1c1e]'
       : message.sender === 'nurse'
-        ? 'bg-[#34C759] text-white'
-        : 'bg-[#0A84FF] text-white'
+        ? 'bg-emerald-700 text-white'
+        : 'bg-blue-700 text-white'
 
   const label =
     message.sender === 'patient' ? patientLabel : message.sender === 'nurse' ? 'Nurse' : 'AI assistant'
   const labelColor =
-    message.sender === 'nurse' ? 'text-[#248a3d]' : message.sender === 'care-team' ? 'text-[#0A84FF]' : 'text-[#8E8E93]'
+    message.sender === 'nurse' ? 'text-emerald-700' : message.sender === 'care-team' ? 'text-blue-700' : 'text-[#8E8E93]'
 
   return (
     <div

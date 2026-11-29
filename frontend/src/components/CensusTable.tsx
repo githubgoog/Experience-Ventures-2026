@@ -55,13 +55,13 @@ export function CensusTable({
           : `${i % 2 ? 'bg-slate-50/40' : 'bg-white'} hover:bg-blue-50/50`
       }`}
     >
-      <td className="px-3 font-mono">{p.id}</td>
+      <td className="px-3 font-mono tabular-nums">{p.id}</td>
       <td className="px-3 font-bold">{p.name}</td>
       <td className="px-3">{p.delivery}</td>
       <td className="px-3">PPD {p.postpartumDay}</td>
       <td className="px-3">{p.language}</td>
-      <td className="px-3">{p.lastCheckIn}</td>
-      <td className="px-3 font-mono">{p.temp === null ? '—' : `${p.temp.toFixed(1)}°C`}</td>
+      <td className="px-3 font-mono tabular-nums">{p.lastCheckIn}</td>
+      <td className="px-3 font-mono tabular-nums">{p.temp === null ? '—' : `${p.temp.toFixed(1)}°C`}</td>
       <td className="px-3">
         <span className={`rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${PILL[p.status].cls}`}>
           {PILL[p.status].text}

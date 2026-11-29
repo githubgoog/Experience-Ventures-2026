@@ -23,8 +23,10 @@ interface Props {
   onAction: (message: string) => void
 }
 
-function formatWaitTime(raisedAt: number, now: number): string {
-  const clock = new Date(raisedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+function formatWaitTime(raisedAt: number, now: number, lastCheckIn: string, isLive: boolean): string {
+  const clock = isLive
+    ? new Date(raisedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : lastCheckIn.replace(/^Today\s+/, '')
   const mins = Math.max(0, Math.floor((now - raisedAt) / 60_000))
   const wait = mins < 1 ? '<1m' : mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`
   return `${clock} • Waiting ${wait}`
@@ -73,11 +75,11 @@ export function TriageCard({
           )}
           <span className="font-bold"><Dot c={t.dot} />{t.tag}</span>
           <b className="text-sm">{patient.name}</b>
-          <span className="font-mono">MRN: {patient.id}</span>
-          {patient.dob && <span className="font-mono">DOB: {patient.dob}</span>}
+          <span className="font-mono tabular-nums">MRN: {patient.id}</span>
+          {patient.dob && <span>DOB: <span className="font-mono tabular-nums">{patient.dob}</span></span>}
           <span>{ppd}</span>
           {alert.sla && (
-            <span className="rounded-sm border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-800">
+            <span className="rounded-sm border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-800">
               {alert.sla}
             </span>
           )}
@@ -92,8 +94,8 @@ export function TriageCard({
             Language: {patient.language}
             {patient.language !== 'English' ? ' [Lingotec OPI]' : ''}
           </span>
-          <span className="font-mono text-[11px] font-medium text-slate-600">
-            {formatWaitTime(alert.raisedAt, now)}
+          <span className="font-mono text-[11px] font-medium text-slate-600 tabular-nums">
+            {formatWaitTime(alert.raisedAt, now, patient.lastCheckIn, isLive)}
           </span>
         </div>
       </div>
@@ -102,7 +104,7 @@ export function TriageCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold text-slate-600">Desk Phone Target:</span>
-          <span className="font-mono font-bold text-slate-900">{patient.phone}</span>
+          <span className="font-mono font-bold text-slate-900 tabular-nums">{patient.phone}</span>
           <button
             type="button"
             onClick={copyPhone}
@@ -115,25 +117,25 @@ export function TriageCard({
             {patient.callbackPreference}
           </span>
         </div>
-        <span className="font-mono text-[11px] text-slate-600">{patient.prescribedMed}</span>
+        <span className="text-[11px] font-medium text-slate-600">{patient.prescribedMed}</span>
       </div>
 
       <div className="space-y-2 bg-white p-3 text-xs">
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {alert.telemetry.map((v) => (
-            <span key={v} className={`font-mono ${v.includes('Flag') ? 'font-bold text-amber-800' : ''}`}>
+            <span key={v} className={v.includes('Flag') ? 'font-bold text-amber-800' : 'text-slate-800'}>
               {v}
             </span>
           ))}
           {alert.tempTrend && (
-            <span className="font-mono font-semibold text-blue-800">
-              Trend: {alert.tempTrend}
+            <span className="font-semibold text-blue-800">
+              Trend: <span className="font-mono tabular-nums">{alert.tempTrend}</span>
             </span>
           )}
         </div>
 
         {alert.sbar ? (
-          <div className="space-y-0.5 border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] leading-relaxed text-slate-800">
+          <div className="space-y-1 border border-slate-200 bg-slate-50 p-2.5 text-xs leading-relaxed text-slate-800">
             <div><b>S:</b> {alert.sbar.situation}</div>
             <div><b>B:</b> {alert.sbar.background}</div>
             <div><b>A:</b> {alert.sbar.assessment}</div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './services/api'
-import type { Alert, LiveUpdate, Patient, PhoneMessage, Status } from './types'
+import type { Alert, DispositionOutcome, LiveUpdate, Patient, PhoneMessage, Status } from './types'
 import {
   CLINICIAN_PROFILES,
   DEFAULT_PREFS,
@@ -15,6 +15,7 @@ import { TriageCard } from './components/TriageCard'
 import { PatientDetail } from './components/PatientDetail'
 import { CensusTable } from './components/CensusTable'
 import { EnrollModal } from './components/EnrollModal'
+import { ResolveModal } from './components/ResolveModal'
 
 function chime() {
   try {
@@ -49,6 +50,8 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [enrollOpen, setEnrollOpen] = useState(false)
+  const [resolvingAlertId, setResolvingAlertId] = useState<string | null>(null)
+  const [worklistView, setWorklistView] = useState<'clinical' | 'admin'>('clinical')
   // Mock rehearsal messages pushed into a patient's SMS thread (keyed by patient id).
   const [simThreads, setSimThreads] = useState<Record<string, PhoneMessage[]>>({})
   const [tab, setTab] = useState<Tab>('all')
@@ -123,9 +126,60 @@ export default function App() {
     return () => { window.clearInterval(poll); unsub() }
   }, [applyUpdate])
 
-  const resolveAlert = (id: string) => {
-    setAlerts((prev) => prev.filter((a) => a.id !== id))
-    showToast('Triage case resolved and cleared from active queue')
+  const shortClinicianName = (p: ClinicianProfile | null) => {
+    if (!p) return 'S. Jenkins, RN'
+    const parts = p.name.replace(/^Dr\.\s+/, '').split(' ')
+    const initial = parts[0]?.[0] ?? 'S'
+    const last = parts[parts.length - 1] ?? 'Clinician'
+    const cred = p.credentials.split(',')[0]
+    return `${initial}. ${last}, ${cred}`
+  }
+
+  const toggleClaimAlert = (id: string) => {
+    const who = shortClinicianName(profile)
+    setAlerts((prev) =>
+      prev.map((a) =>
+        a.id === id
+          ? {
+              ...a,
+              acknowledged: !a.assignedTo,
+              assignedTo: a.assignedTo ? undefined : who,
+            }
+          : a,
+      ),
+    )
+    api.acknowledge(id).catch(() => showToast('Claim sync failed'))
+  }
+
+  const confirmDisposition = (alertId: string, outcome: DispositionOutcome) => {
+    const targetAlert = alerts.find((a) => a.id === alertId)
+    setResolvingAlertId(null)
+    if (!targetAlert) return
+
+    if (outcome === 'Unable to Reach → Move to Admin') {
+      setAlerts((prev) =>
+        prev.map((a) =>
+          a.id === alertId
+            ? {
+                ...a,
+                status: 'AMBER',
+                sla: 'SLA: Admin Outreach',
+                summary: `Moved to Admin / Outreach queue (${shortClinicianName(profile)} unable to reach).`,
+                assignedTo: undefined,
+                acknowledged: false,
+              }
+            : a,
+        ),
+      )
+      setCensus((prev) =>
+        prev.map((p) => (p.id === targetAlert.patientId ? { ...p, status: 'AMBER' } : p)),
+      )
+      showToast(`Moved to Admin / Outreach: ${outcome}`)
+      return
+    }
+
+    setAlerts((prev) => prev.filter((a) => a.id !== alertId))
+    showToast(`Resolved (${outcome}) — cleared from active worklist`)
   }
 
   const reclassifyPatient = (patientId: string, nextStatus: Status) => {
@@ -153,10 +207,11 @@ export default function App() {
           patientId,
           status: nextStatus,
           raisedAt: Date.now(),
+          sla: nextStatus === 'RED' ? 'SLA: Immediate' : nextStatus === 'YELLOW' ? 'SLA: Within 2h' : 'SLA: Admin Outreach',
           badges: [
-            `POD: Day ${target.postpartumDay} (${target.delivery})`,
+            `PPD: Day ${target.postpartumDay} (${target.delivery})`,
             `Language: ${target.language}`,
-            'Manual Clinician Designation',
+            'Manual Clinician Override',
           ],
           telemetry: [
             target.temp !== null ? `Recorded Temp: ${target.temp.toFixed(1)}°C` : 'Temp: —',
@@ -180,9 +235,14 @@ export default function App() {
     showToast(`${target.name} reclassified to ${nextStatus}`)
   }
 
-  const queue = [...alerts].sort(
-    (a, b) => PRIORITY[a.status] - PRIORITY[b.status] || b.raisedAt - a.raisedAt,
-  )
+  // Sort strictly by Acuity (RED -> YELLOW), then longest wait time (oldest raisedAt first).
+  const clinicalQueue = alerts
+    .filter((a) => a.status === 'RED' || a.status === 'YELLOW')
+    .sort((a, b) => PRIORITY[a.status] - PRIORITY[b.status] || a.raisedAt - b.raisedAt)
+  const adminQueue = alerts
+    .filter((a) => a.status === 'AMBER')
+    .sort((a, b) => a.raisedAt - b.raisedAt)
+  const activeQueue = worklistView === 'clinical' ? clinicalQueue : adminQueue
   const byId = new Map(census.map((p) => [p.id, p]))
 
   const handleLogin = (p: ClinicianProfile) => {
@@ -250,13 +310,41 @@ export default function App() {
         )}
 
         <section aria-label="Active clinical triage queue" className="space-y-2">
-          <h2 className="border-b border-slate-300 pb-1 text-xs font-bold tracking-wider text-slate-600 uppercase">
-            Active Triage Worklist — High Priority (Action Required)
-            <span className="ml-2 font-medium tracking-normal text-slate-400 normal-case">
-              Exception-only
-            </span>
-          </h2>
-          {queue.map((a) => {
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 pb-1.5">
+            <h2 className="text-xs font-bold tracking-wider text-slate-600 uppercase">
+              {worklistView === 'clinical'
+                ? 'Active Triage Worklist — High Priority (Action Required)'
+                : 'Admin / Outreach Queue — Missed Check-Ins (Unit Clerk)'}
+              <span className="ml-2 font-medium tracking-normal text-slate-400 normal-case">
+                {worklistView === 'clinical' ? 'Exception-only • Sorted by acuity & longest wait' : 'Non-clinical communication outreach'}
+              </span>
+            </h2>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={() => setWorklistView('clinical')}
+                className={`rounded-sm border px-2.5 py-1 text-[11px] font-bold ${
+                  worklistView === 'clinical'
+                    ? 'border-blue-700 bg-blue-700 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                Clinical Triage ({clinicalQueue.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setWorklistView('admin')}
+                className={`rounded-sm border px-2.5 py-1 text-[11px] font-bold ${
+                  worklistView === 'admin'
+                    ? 'border-orange-600 bg-orange-500 text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                Admin / Outreach ({adminQueue.length})
+              </button>
+            </div>
+          </div>
+          {activeQueue.map((a) => {
             const p = byId.get(a.patientId)
             return p ? (
               <TriageCard
@@ -264,15 +352,18 @@ export default function App() {
                 alert={a}
                 patient={p}
                 isNew={newAlertIds.has(a.id)}
-                onResolve={resolveAlert}
+                onToggleClaim={toggleClaimAlert}
+                onResolve={setResolvingAlertId}
                 onOpenChart={setSelectedId}
                 onAction={showToast}
               />
             ) : null
           })}
-          {queue.length === 0 && (
+          {activeQueue.length === 0 && (
             <div className="border border-dashed border-slate-300 bg-white p-4 text-center text-xs text-slate-500">
-              No patients currently require nurse action.
+              {worklistView === 'clinical'
+                ? 'No patients currently require RN clinical triage.'
+                : 'No pending administrative outreach items.'}
             </div>
           )}
         </section>
@@ -323,6 +414,17 @@ export default function App() {
           </button>
         </div>
       )}
+      {resolvingAlertId && (() => {
+        const al = alerts.find((a) => a.id === resolvingAlertId)
+        const pat = al ? byId.get(al.patientId) : undefined
+        return al && pat ? (
+          <ResolveModal
+            patient={pat}
+            onConfirm={(outcome) => confirmDisposition(al.id, outcome)}
+            onClose={() => setResolvingAlertId(null)}
+          />
+        ) : null
+      })()}
       {enrollOpen && (
         <EnrollModal
           nextMrnNumber={1041 + census.length}

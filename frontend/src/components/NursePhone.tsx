@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Patient, PhoneMessage } from '../types'
 import { api, parseTime, type ThreadEntry } from '../services/api'
+import { getTranslatedTemplate, VERIFIED_TEMPLATES, type VerifiedTemplate } from '../data/threads'
 import { Bubble } from './phone/Bubble'
 import { TypingIndicator } from './phone/TypingIndicator'
 
@@ -223,20 +224,32 @@ export function NursePhone({ patient, seedMessages, livePhone, onSent }: Props) 
     [livePhone, onSent],
   )
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    const text = draft.trim()
-    if (!text) return
-    setDraft('')
+  const isNonEnglish = patient.language !== 'English'
+
+  const sendMessage = (text: string, native?: string) => {
     const id = `local-${uid()}`
     const time = new Date().toISOString()
     if (livePhone) {
-      setLocal((prev) => [...prev, { id, sender: 'nurse', text, time, status: 'sending' }])
-      void deliver(id, text)
+      setLocal((prev) => [...prev, { id, sender: 'nurse', text, native, time, status: 'sending' }])
+      void deliver(id, native ? `${native}\n(${text})` : text)
     } else {
-      setLocal((prev) => [...prev, { id, sender: 'nurse', text, time, status: 'sent' }])
+      setLocal((prev) => [...prev, { id, sender: 'nurse', text, native, time, status: 'sent' }])
       onSent?.(text)
     }
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (isNonEnglish) return
+    const text = draft.trim()
+    if (!text) return
+    setDraft('')
+    sendMessage(text)
+  }
+
+  const sendVerifiedTemplate = (tpl: VerifiedTemplate) => {
+    const payload = getTranslatedTemplate(tpl, patient.language)
+    sendMessage(payload.text, payload.native)
   }
 
   const retry = (id: string) => {
@@ -285,7 +298,7 @@ export function NursePhone({ patient, seedMessages, livePhone, onSent }: Props) 
                 </svg>
               </div>
               <div className="truncate text-[10px] text-[#8E8E93]">
-                {patient.id} · {patient.language} · Postpartum Day {patient.postpartumDay}
+                {patient.id} · {patient.language} · PPD {patient.postpartumDay}
               </div>
             </div>
           </div>
@@ -332,27 +345,50 @@ export function NursePhone({ patient, seedMessages, livePhone, onSent }: Props) 
           </div>
 
           <div className="shrink-0 border-t border-black/5 bg-white pt-2 pb-6">
-            <form onSubmit={submit} className="flex items-center gap-2 px-3">
-              <div className="flex min-w-0 flex-1 items-center rounded-full border border-[#C7C7CC] py-[3px] pr-[3px] pl-3.5">
-                <input
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Message as nurse"
-                  aria-label={`Message ${patient.name} as nurse`}
-                  className="min-w-0 flex-1 bg-transparent py-1 text-[14px] text-black outline-none placeholder:text-[#C7C7CC]"
-                />
-                <button
-                  type="submit"
-                  disabled={!draft.trim()}
-                  aria-label="Send"
-                  className="ml-1 flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[#34C759] text-white transition-opacity disabled:opacity-30"
-                >
-                  <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden>
-                    <path d="M7 12V2M2.5 6.5 7 2l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
+            {isNonEnglish ? (
+              <div className="space-y-1.5 px-3">
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[10.5px] leading-snug font-medium text-amber-950">
+                  Free-text disabled for non-English patients — use Lingotec Phone Interpreter or send a pre-verified template
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {VERIFIED_TEMPLATES.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => sendVerifiedTemplate(tpl)}
+                      className="rounded-md border border-[#0A84FF] bg-[#0A84FF]/10 px-2 py-1 text-[10.5px] font-semibold text-[#0A84FF] transition hover:bg-[#0A84FF] hover:text-white"
+                    >
+                      {tpl.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center rounded-full border border-[#E5E5EA] bg-[#F2F2F7] px-3 py-1.5 text-[12px] text-[#8E8E93]">
+                  Free-text locked ({patient.language})
+                </div>
               </div>
-            </form>
+            ) : (
+              <form onSubmit={submit} className="flex items-center gap-2 px-3">
+                <div className="flex min-w-0 flex-1 items-center rounded-full border border-[#C7C7CC] py-[3px] pr-[3px] pl-3.5">
+                  <input
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="Message as nurse"
+                    aria-label={`Message ${patient.name} as nurse`}
+                    className="min-w-0 flex-1 bg-transparent py-1 text-[14px] text-black outline-none placeholder:text-[#C7C7CC]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!draft.trim()}
+                    aria-label="Send"
+                    className="ml-1 flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[#34C759] text-white transition-opacity disabled:opacity-30"
+                  >
+                    <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden>
+                      <path d="M7 12V2M2.5 6.5 7 2l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           {/* Home indicator */}

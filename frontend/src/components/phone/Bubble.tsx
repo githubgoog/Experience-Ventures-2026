@@ -73,10 +73,17 @@ export function Bubble({ message, patientLabel, firstInGroup, lastInGroup, timeT
             message.status === 'sending' ? 'opacity-70' : ''
           }`}
         >
-          {message.native && (
-            <div className="mb-1 border-b border-current/25 pb-1 font-medium">{message.native}</div>
+          {message.native ? (
+            <>
+              <div className="mb-1 border-b border-current/25 pb-1 font-medium">{message.native}</div>
+              <div className="text-[11.5px] leading-[16px] opacity-85">
+                <span className="mr-1 text-[9.5px] font-bold uppercase opacity-75">EN:</span>
+                {message.text}
+              </div>
+            </>
+          ) : (
+            message.text
           )}
-          {message.text}
         </div>
         {failed && (
           <span

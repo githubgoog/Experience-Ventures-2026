@@ -3,11 +3,15 @@ export type Status = 'GREEN' | 'YELLOW' | 'AMBER' | 'RED'
 export interface Patient {
   id: string
   name: string
+  phone: string
   delivery: string
   postpartumDay: number
   language: string
+  prescribedMed: string
+  callbackPreference: 'Requested: Call Now' | 'Call in 1 Hour'
   lastCheckIn: string
   temp: number | null
+  tempTrend?: string
   dob?: string
   status: Status
 }
@@ -43,6 +47,12 @@ export interface Alert {
   reportedTemp?: number | null
 }
 
+export type DispositionOutcome =
+  | 'Confirmed ED / 911'
+  | 'Clinic F/U Booked'
+  | 'Reassured / Monitoring'
+  | 'Unable to Reach → Move to Admin'
+
 export interface LiveUpdate {
   patient: Patient
   alert?: Alert
@@ -58,11 +68,11 @@ export interface PhoneMessage {
   id: string
   sender: 'patient' | 'care-team' | 'nurse'
   text: string
-  /** Native-language original shown above the English text (seed only). */
+  /** Native-language original shown above the English subtitle. */
   native?: string
   /** ISO timestamp; rendered as local HH:MM. */
   time?: string
-  /** Pre-formatted label for seed history ("Day 4 08:20") when there is no ISO time. */
+  /** Pre-formatted label for seed history ("PPD 4 08:20") when there is no ISO time. */
   timeLabel?: string
   level?: TriageLevel
   status?: 'sending' | 'sent' | 'failed'

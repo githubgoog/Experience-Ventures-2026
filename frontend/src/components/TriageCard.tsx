@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Check, Copy } from 'lucide-react'
 import type { Alert, Patient } from '../types'
 import { Dot } from './MetricsStrip'
 import { LIVE_PATIENT_PHONE } from '../services/api'
@@ -7,7 +8,7 @@ import { SmsThreadModal } from './SmsThreadModal'
 const TOP = {
   RED: { bar: 'bg-red-50 border-red-300', tag: '[CRITICAL — IMMEDIATE ESCALATION]', dot: 'bg-red-600' },
   YELLOW: { bar: 'bg-amber-50 border-amber-200', tag: '[NURSE REVIEW REQUIRED]', dot: 'bg-yellow-400' },
-  AMBER: { bar: 'bg-orange-50 border-orange-200', tag: '[OUTREACH]', dot: 'bg-orange-500' },
+  AMBER: { bar: 'bg-orange-50 border-orange-200', tag: '[ADMIN OUTREACH]', dot: 'bg-orange-500' },
 } as const
 
 const btn = 'rounded-sm border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50'
@@ -16,28 +17,52 @@ interface Props {
   alert: Alert
   patient: Patient
   isNew: boolean
+  onToggleClaim: (id: string) => void
   onResolve: (id: string) => void
   onOpenChart: (patientId: string) => void
   onAction: (message: string) => void
+}
+
+function formatWaitTime(raisedAt: number, now: number): string {
+  const clock = new Date(raisedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const mins = Math.max(0, Math.floor((now - raisedAt) / 60_000))
+  const wait = mins < 1 ? '<1m' : mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`
+  return `${clock} • Waiting ${wait}`
 }
 
 export function TriageCard({
   alert,
   patient,
   isNew,
+  onToggleClaim,
   onResolve,
   onOpenChart,
   onAction,
 }: Props) {
   const t = TOP[alert.status]
-  const pod = alert.badges.find((b) => b.startsWith('POD')) ?? `POD: Day ${patient.postpartumDay}`
+  const ppd =
+    alert.badges.find((b) => b.startsWith('PPD') || b.startsWith('POD'))?.replace('POD:', 'PPD:') ??
+    `PPD: Day ${patient.postpartumDay}`
   const mock = (label: string) => onAction(`${label} — ${patient.name} (mock action)`)
   const isLive = alert.id.startsWith('sms-')
   const [threadOpen, setThreadOpen] = useState(false)
+  const [copiedPhone, setCopiedPhone] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(id)
+  }, [])
+
+  const copyPhone = () => {
+    navigator.clipboard?.writeText(patient.phone).catch(() => {})
+    setCopiedPhone(true)
+    window.setTimeout(() => setCopiedPhone(false), 1800)
+  }
 
   return (
     <article
-      className={`border border-slate-300 bg-white shadow-sm ${isNew ? 'animate-slide-in' : ''} ${alert.acknowledged ? 'opacity-60' : ''}`}
+      className={`border border-slate-300 bg-white shadow-sm ${isNew ? 'animate-slide-in' : ''}`}
     >
       <div className={`flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5 text-xs ${t.bar}`}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -50,32 +75,47 @@ export function TriageCard({
           <b className="text-sm">{patient.name}</b>
           <span className="font-mono">MRN: {patient.id}</span>
           {patient.dob && <span className="font-mono">DOB: {patient.dob}</span>}
-          <span>{pod}</span>
+          <span>{ppd}</span>
           {alert.sla && (
             <span className="rounded-sm border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-800">
               {alert.sla}
             </span>
           )}
-          {alert.acknowledged && (
-            <span className="rounded-sm bg-slate-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-              Assigned: {alert.assignedTo ?? 'Self'}
+          {alert.assignedTo && (
+            <span className="rounded-sm bg-blue-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+              In Progress • Assigned: {alert.assignedTo}
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="font-semibold">
             Language: {patient.language}
-            {alert.interpreterLanguage && alert.status !== 'AMBER' ? ' [Interpreter Flagged]' : ''}
+            {patient.language !== 'English' ? ' [Lingotec OPI]' : ''}
           </span>
-          <span className="text-slate-500">
-            Received:{' '}
-            {isNew
-              ? 'just now'
-              : isLive
-                ? new Date(alert.raisedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                : 'recently'}
+          <span className="font-mono text-[11px] font-medium text-slate-600">
+            {formatWaitTime(alert.raisedAt, now)}
           </span>
         </div>
+      </div>
+
+      {/* Desk Phone + Callback Window Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-slate-600">Desk Phone Target:</span>
+          <span className="font-mono font-bold text-slate-900">{patient.phone}</span>
+          <button
+            type="button"
+            onClick={copyPhone}
+            className="inline-flex items-center gap-1 rounded-sm border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            {copiedPhone ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
+            {copiedPhone ? 'Copied' : 'Copy'}
+          </button>
+          <span className="rounded-sm border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+            {patient.callbackPreference}
+          </span>
+        </div>
+        <span className="font-mono text-[11px] text-slate-600">{patient.prescribedMed}</span>
       </div>
 
       <div className="space-y-2 bg-white p-3 text-xs">
@@ -122,6 +162,17 @@ export function TriageCard({
             ))}
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleClaim(alert.id)}
+              className={`rounded-sm border px-3 py-1 text-xs font-semibold ${
+                alert.assignedTo
+                  ? 'border-blue-700 bg-blue-50 text-blue-900 hover:bg-blue-100'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {alert.assignedTo ? 'In Progress (Unclaim)' : 'Claim / In Progress'}
+            </button>
             <button
               type="button"
               onClick={() => onResolve(alert.id)}

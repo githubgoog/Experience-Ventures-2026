@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, FileText } from 'lucide-react'
+import { ArrowLeft, Check, Copy, FileText, Globe } from 'lucide-react'
 import type { Alert, Patient, PhoneMessage, Status } from '../types'
 import { getClinicalDocument, getLiveClinicalDocument, getPhoneSeed } from '../data/threads'
 import { api, LIVE_PATIENT_ID, LIVE_PATIENT_PHONE } from '../services/api'
@@ -16,28 +16,12 @@ interface Props {
   onBack: () => void
 }
 
-const STATUS_OPTIONS: { status: Status; label: string; activeCls: string }[] = [
-  {
-    status: 'GREEN',
-    label: 'Green • Stable',
-    activeCls: 'border-emerald-600 bg-emerald-600 text-white',
-  },
-  {
-    status: 'YELLOW',
-    label: 'Yellow • Review',
-    activeCls: 'border-amber-500 bg-amber-400 text-slate-950',
-  },
-  {
-    status: 'AMBER',
-    label: 'Amber • Outreach',
-    activeCls: 'border-orange-600 bg-orange-500 text-white',
-  },
-  {
-    status: 'RED',
-    label: 'Red • Critical',
-    activeCls: 'border-red-700 bg-red-600 text-white',
-  },
-]
+const READONLY_STATUS_LABEL: Record<Status, { label: string; cls: string }> = {
+  RED: { label: 'CRITICAL (RED)', cls: 'border-red-300 bg-red-50 text-red-900' },
+  YELLOW: { label: 'NURSE REVIEW (YELLOW)', cls: 'border-amber-300 bg-amber-50 text-amber-900' },
+  AMBER: { label: 'ADMIN OUTREACH (AMBER)', cls: 'border-orange-300 bg-orange-50 text-orange-900' },
+  GREEN: { label: 'STABLE (GREEN)', cls: 'border-emerald-300 bg-emerald-50 text-emerald-900' },
+}
 
 export function PatientDetail({
   patient,
@@ -54,13 +38,16 @@ export function PatientDetail({
     [patient.id, patient.status, patient.temp, isLive, extraMessages],
   )
 
-  // RN Outreach & Handoff Notes state
+  const [copiedSbar, setCopiedSbar] = useState(false)
+  const [copiedPhone, setCopiedPhone] = useState(false)
   const [notes, setNotes] = useState<{ author: string; time: string; text: string }[]>([])
   const [noteDraft, setNoteDraft] = useState('')
 
   useEffect(() => {
     setNotes([])
     setNoteDraft('')
+    setCopiedSbar(false)
+    setCopiedPhone(false)
   }, [patient.id])
 
   const doc = liveAlert ? getLiveClinicalDocument(patient, liveAlert) : getClinicalDocument(patient)
@@ -83,9 +70,30 @@ export function PatientDetail({
           ? 'bg-orange-500'
           : 'bg-emerald-500'
 
+  const copySbar = () => {
+    const text = [
+      `PATIENT: ${patient.name} (MRN: ${patient.id}) | PPD ${patient.postpartumDay} (${patient.delivery}) | Language: ${patient.language}`,
+      `S: ${doc.sbar.situation}`,
+      `B: ${doc.sbar.background}`,
+      `A: ${doc.sbar.assessment}`,
+      `R: ${doc.sbar.recommendation}`,
+    ].join('\n')
+    navigator.clipboard?.writeText(text).catch(() => {})
+    setCopiedSbar(true)
+    window.setTimeout(() => setCopiedSbar(false), 2000)
+  }
+
+  const copyPhone = () => {
+    navigator.clipboard?.writeText(patient.phone).catch(() => {})
+    setCopiedPhone(true)
+    window.setTimeout(() => setCopiedPhone(false), 1800)
+  }
+
+  const roStatus = READONLY_STATUS_LABEL[patient.status]
+
   return (
     <div className="space-y-3">
-      {/* Top Patient Context & Manual Reclassification Bar */}
+      {/* Top Patient Context + Read-Only Status Badge + Clinical Override */}
       <div className="flex flex-wrap items-center justify-between gap-3 border border-slate-300 bg-white px-3 py-2 text-xs shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -102,7 +110,7 @@ export function PatientDetail({
           <span className="font-mono">MRN: {patient.id}</span>
           {patient.dob && <span className="font-mono">DOB: {patient.dob}</span>}
           <span>
-            POD: Day {patient.postpartumDay} ({patient.delivery})
+            PPD: Day {patient.postpartumDay} ({patient.delivery})
           </span>
           <span>Language: {patient.language}</span>
           <span className="font-mono">
@@ -112,27 +120,26 @@ export function PatientDetail({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[10px] font-bold tracking-wider text-slate-500 uppercase">
-            Designate Status:
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`rounded-sm border px-2.5 py-1 text-[11px] font-bold tracking-wide ${roStatus.cls}`}
+            title="Classified by deterministic clinical rules engine"
+          >
+            {roStatus.label}
           </span>
-          {STATUS_OPTIONS.map((opt) => {
-            const active = patient.status === opt.status
-            return (
-              <button
-                key={opt.status}
-                type="button"
-                onClick={() => onReclassify(patient.id, opt.status)}
-                className={`rounded-sm border px-2 py-1 text-[11px] font-bold transition ${
-                  active
-                    ? opt.activeCls
-                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {opt.label}
-              </button>
-            )
-          })}
+          <label className="flex items-center gap-1.5 text-[11px] text-slate-600">
+            <span className="font-semibold">Clinical Override:</span>
+            <select
+              value={patient.status}
+              onChange={(e) => onReclassify(patient.id, e.target.value as Status)}
+              className="rounded-sm border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 focus:border-blue-600 focus:outline-none"
+            >
+              <option value="GREEN">GREEN — Stable</option>
+              <option value="YELLOW">YELLOW — Nurse Review</option>
+              <option value="AMBER">AMBER — Admin Outreach</option>
+              <option value="RED">RED — Critical 911</option>
+            </select>
+          </label>
         </div>
       </div>
 
@@ -149,7 +156,7 @@ export function PatientDetail({
           />
         </section>
 
-        {/* MIDDLE COLUMN: Clinical Summary Document */}
+        {/* RIGHT COLUMN: Clinical Summary Document */}
         <section
           aria-label="Clinical summary document"
           className="border border-slate-300 bg-white shadow-sm"
@@ -165,27 +172,28 @@ export function PatientDetail({
               )}
             </div>
             <span className="font-mono text-[11px] text-slate-500">
-              MRN: {patient.id} • POD {patient.postpartumDay}
+              MRN: {patient.id} • PPD {patient.postpartumDay}
             </span>
           </div>
 
           <div className="space-y-4 p-4 text-xs">
-            <div className="grid grid-cols-2 gap-2 border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] sm:grid-cols-4">
+            {/* Top Summary Grid including Prescribed Discharge Analgesics */}
+            <div className="grid grid-cols-2 gap-2 border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] sm:grid-cols-5">
               <div>
                 <div className="text-slate-500">PATIENT</div>
                 <div className="font-bold text-slate-900">{patient.name}</div>
               </div>
               <div>
                 <div className="text-slate-500">DELIVERY</div>
-                <div className="font-bold text-slate-900">
-                  {patient.delivery}
-                </div>
+                <div className="font-bold text-slate-900">{patient.delivery}</div>
               </div>
               <div>
                 <div className="text-slate-500">LANGUAGE</div>
-                <div className="font-bold text-slate-900">
-                  {patient.language}
-                </div>
+                <div className="font-bold text-slate-900">{patient.language}</div>
+              </div>
+              <div>
+                <div className="text-slate-500">DISCHARGE MEDS</div>
+                <div className="font-bold text-slate-900">{patient.prescribedMed}</div>
               </div>
               <div>
                 <div className="text-slate-500">REVIEWING CLINICIAN</div>
@@ -209,35 +217,46 @@ export function PatientDetail({
               <div className="grid grid-cols-2 gap-2 font-mono text-[11px] sm:grid-cols-4">
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">TEMPERATURE</div>
-                  <div className="font-bold text-slate-900">
-                    {doc.vitals.temp}
-                  </div>
+                  <div className="font-bold text-slate-900">{doc.vitals.temp}</div>
                 </div>
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">ANTIPYRETIC</div>
-                  <div className="font-bold text-slate-900">
-                    {doc.vitals.antipyretic}
-                  </div>
+                  <div className="font-bold text-slate-900">{doc.vitals.antipyretic}</div>
                 </div>
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">SYMPTOMS</div>
-                  <div className="font-bold text-slate-900">
-                    {doc.vitals.symptoms}
-                  </div>
+                  <div className="font-bold text-slate-900">{doc.vitals.symptoms}</div>
                 </div>
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">LAST CONTACT</div>
-                  <div className="font-bold text-slate-900">
-                    {doc.vitals.lastContact}
-                  </div>
+                  <div className="font-bold text-slate-900">{doc.vitals.lastContact}</div>
                 </div>
               </div>
             </div>
 
             <div>
-              <h3 className="mb-1.5 border-b border-slate-200 pb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
-                2. SBAR Clinical Handoff
-              </h3>
+              <div className="mb-1.5 flex items-center justify-between border-b border-slate-200 pb-1">
+                <h3 className="text-[11px] font-bold tracking-wider text-slate-600 uppercase">
+                  2. SBAR Clinical Handoff
+                </h3>
+                <button
+                  type="button"
+                  onClick={copySbar}
+                  className="inline-flex items-center gap-1 rounded-sm border border-slate-300 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  {copiedSbar ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-700" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      Copy SBAR
+                    </>
+                  )}
+                </button>
+              </div>
               <div className="space-y-1.5 border border-slate-200 bg-slate-50 p-3 font-mono text-[11px] leading-relaxed text-slate-800">
                 <div>
                   <b>S (Situation):</b> {doc.sbar.situation}
@@ -255,10 +274,55 @@ export function PatientDetail({
             </div>
 
             <div>
-              <h3 className="mb-1 border-b border-slate-200 pb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
+              <h3 className="mb-1.5 border-b border-slate-200 pb-1 text-[11px] font-bold tracking-wider text-slate-600 uppercase">
                 3. Communication &amp; Equity Plan
               </h3>
-              <p className="text-slate-800">{doc.communicationPlan}</p>
+              <div className="space-y-2">
+                {patient.language !== 'English' && (
+                  <div className="flex items-center gap-2 border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-950">
+                    <Globe className="h-4 w-4 shrink-0 text-indigo-700" />
+                    Interpreter Required: {patient.language} — Bridge Lingotec OPI via desk phone before dialing
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-2 border border-slate-200 bg-slate-50 p-2.5 font-mono text-[11px] sm:grid-cols-3">
+                  <div>
+                    <div className="text-slate-500">PATIENT PHONE (DESK DIAL)</div>
+                    <div className="mt-0.5 flex items-center gap-2">
+                      <span className="font-bold text-slate-900">{patient.phone}</span>
+                      <button
+                        type="button"
+                        onClick={copyPhone}
+                        className="inline-flex items-center gap-1 rounded-sm border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+                      >
+                        {copiedPhone ? (
+                          <>
+                            <Check className="h-3 w-3 text-emerald-700" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" />
+                            Copy
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">EXPRESS SMS CONSENT</div>
+                    <div className="mt-0.5 font-bold text-emerald-800">
+                      Verified at discharge
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">CALLBACK PREFERENCE</div>
+                    <div className="mt-0.5 font-bold text-slate-900">
+                      {patient.callbackPreference}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div>
@@ -270,24 +334,33 @@ export function PatientDetail({
                   <div className="text-slate-500">INCISION / PERINEUM</div>
                   <div className="font-bold text-slate-900">
                     {patient.id === 'PT-1041' && patient.status !== 'GREEN'
-                      ? 'Worsening pain'
-                      : patient.delivery === 'OASIS 3rd'
-                        ? '3rd-degree repair'
-                        : 'Intact / no drainage'}
+                      ? 'Patient-reported: Worsening pain'
+                      : patient.id === 'PT-1042'
+                        ? 'Patient-reported: Worsening perineal pain'
+                        : patient.delivery === 'OASIS 3rd'
+                          ? '3rd-degree repair'
+                          : 'Patient-reported: Intact / no drainage'}
                   </div>
                 </div>
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">LOCHIA / BLEEDING</div>
-                  <div className="font-bold text-slate-900">Normal rubra/serosa</div>
+                  <div className="font-bold text-slate-900">
+                    {patient.id === 'PT-1042'
+                      ? 'Patient-reported: Foul odour'
+                      : 'Patient-reported: Normal, no foul odour'}
+                  </div>
                 </div>
                 <div className="border border-slate-200 p-2">
                   <div className="text-slate-500">ANALGESIC WINDOW</div>
                   <div className="font-bold text-slate-900">{doc.vitals.antipyretic}</div>
                 </div>
                 <div className="border border-slate-200 p-2">
-                  <div className="text-slate-500">HOME BP</div>
+                  <div className="text-slate-500">TEMP TREND</div>
                   <div className="font-bold text-slate-900">
-                    {patient.id === 'PT-1042' ? '142/92 (Elevated)' : 'Within baseline'}
+                    {patient.tempTrend ??
+                      (patient.temp !== null
+                        ? `PPD ${patient.postpartumDay}: ${patient.temp.toFixed(1)}°C`
+                        : 'SYSTEMIC SIGNS: None reported')}
                   </div>
                 </div>
               </div>

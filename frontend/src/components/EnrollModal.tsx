@@ -51,11 +51,15 @@ export function EnrollModal({ nextMrnNumber, onEnroll, onClose }: Props) {
     const newPatient: Patient = {
       id: `PT-${nextMrnNumber}`,
       name: name.trim() || `Patient ${nextMrnNumber}`,
+      phone: phone.trim(),
       delivery,
       postpartumDay: 1,
       language,
+      prescribedMed: analgesic === 'None' ? 'None prescribed' : `Rx: ${analgesic}`,
+      callbackPreference: 'Call in 1 Hour',
       lastCheckIn: testSent ? 'Teach-Back Verified' : 'Enrolled Today',
       temp: 36.6,
+      tempTrend: 'PPD 1: 36.6°C (Baseline)',
       status: 'GREEN',
     }
     onEnroll(newPatient)

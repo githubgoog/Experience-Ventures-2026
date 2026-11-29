@@ -60,13 +60,16 @@ function createMockApi(): CompanionApi {
             id: `sim-faq-p-${now}`,
             sender: 'patient',
             level: 'GREEN',
-            text: 'Is it normal for my incision to itch a little?',
+            native: 'በዚ ፋሻ ገይረ ክሕጸብ ይኽእል ድየ?',
+            text: 'Can I shower with my bandage on?',
             time: new Date(now).toISOString(),
           },
           {
             id: `sim-faq-a-${now}`,
             sender: 'care-team',
-            text: 'Mild itching is a normal part of healing. Keep the area clean and dry and try not to scratch. If you notice redness, swelling, drainage, or fever, text us right away. (Automated discharge FAQ)',
+            native:
+              'እወ! ቁስልኺ ብማይ ዘይኣትዎ ፕላስቲክ ተሸፊኑ እንተሃልዩ ድሕሪ 48 ሰዓት ብህድኣት ሻወር ክትወስዲ ትኽእሊ ኢኺ። ብጽሩይ ፎጣ ኣንቅጽዮ።',
+            text: 'Automated protocol reply sent: Patient advised gentle shower permitted 48h post-op; pat dry.',
             time: new Date(now + 1000).toISOString(),
           },
         ],
@@ -159,7 +162,7 @@ function buildLiveUpdate(r: QueueResult): LiveUpdate {
     status: r.level,
     raisedAt: parseTime(r.time),
     badges: [
-      `POD: Day ${seed.postpartumDay} (${seed.delivery})`,
+      `PPD: Day ${seed.postpartumDay} (${seed.delivery})`,
       `Language: ${seed.language}`,
       r.reason,
     ],
